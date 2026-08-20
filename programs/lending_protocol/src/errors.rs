@@ -100,7 +100,7 @@ pub enum LendingError
     MissingSubMarketLookUpTable,
     #[msg("The Sub Market fee on interest earned rate can't be greater than 100%")]
     InvalidSubMarketFeeRate,
-    #[msg("The base borrow apy can't be greater than 5%")]
+    #[msg("The base borrow apy can't be greater than 44% when fixed, 5% otherwise")]
     InvalidBaseBorrowAPY,
     #[msg("The solvency insurance fee on interest earned rate can't be greater than 4%")]
     InvalidSolvencyInsuranceFeeRate,

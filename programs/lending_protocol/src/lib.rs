@@ -243,9 +243,19 @@ pub mod lending_protocol
         //Only the CEO can call this function
         require_keys_eq!(ctx.accounts.signer.key(), ceo.address.key(), LendingError::NotCEO);
 
-        //Base Borrow APY can't be greater than 5%, 0.05 in decimal form, 500 in fixed point notation
-        require!(base_borrow_apy <= 500, LendingError::InvalidBaseBorrowAPY);
-
+        if use_fixed_borrow_apy
+        {
+            //When fixed rate
+            //Base Borrow APY can't be greater than 44%, 0.44 in decimal form, 4400 in fixed point notation
+            require!(base_borrow_apy <= 4400, LendingError::InvalidBaseBorrowAPY);
+        }
+        else
+        {
+            //When not fixed rate
+            //Base Borrow APY can't be greater than 5%, 0.05 in decimal form, 500 in fixed point notation
+            require!(base_borrow_apy <= 500, LendingError::InvalidBaseBorrowAPY);
+        }
+        
         //Solvency Insurance Fee on interest earned rate can't be greater than 4%, 0.04 in decimal form, 400 in fixed point notation
         require!(solvency_insurance_fee_rate <= 400, LendingError::InvalidSolvencyInsuranceFeeRate);
 
@@ -285,8 +295,18 @@ pub mod lending_protocol
         //Only the CEO can call this function
         require_keys_eq!(ctx.accounts.signer.key(), ceo.address.key(), LendingError::NotCEO);
 
-        //Base Borrow APY can't be greater than 5%, 0.05 in decimal form, 500 in fixed point notation
-        require!(base_borrow_apy <= 500, LendingError::InvalidBaseBorrowAPY);
+        if use_fixed_borrow_apy
+        {
+            //When fixed rate
+            //Base Borrow APY can't be greater than 44%, 0.44 in decimal form, 4400 in fixed point notation
+            require!(base_borrow_apy <= 4400, LendingError::InvalidBaseBorrowAPY);
+        }
+        else
+        {
+            //When not fixed rate
+            //Base Borrow APY can't be greater than 5%, 0.05 in decimal form, 500 in fixed point notation
+            require!(base_borrow_apy <= 500, LendingError::InvalidBaseBorrowAPY);
+        }
 
         //Solvency Insurance Fee on interest earned rate can't be greater than 4%, 0.04 in decimal form, 400 in fixed point notation
         require!(solvency_insurance_fee_rate <= 400, LendingError::InvalidSolvencyInsuranceFeeRate);

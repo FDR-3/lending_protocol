@@ -199,7 +199,7 @@ pub fn update_token_reserve_rates<'info>(token_reserve: &mut Structs::TokenReser
             }
             else
             {
-                //Max Borrow Rate = 10% + 34% = 44% @100% Utilization Rate. Max base borrow apy is 5%. I think having a rate more than 44% would appear too pay day loany...just seems like a bad look lol.
+                //Max Borrow Rate = 10% + 34% = 44% @100% Utilization Rate. Max base borrow apy is 5% when not fixed. I think having a rate more than 44% would appear too pay day loany...just seems like a bad look lol.
                 let borrow_apy_slope2 = 3_400; //3,400 = 34.00%
 
                 /*
