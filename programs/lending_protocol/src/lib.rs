@@ -2608,8 +2608,8 @@ pub mod lending_protocol
             refund_oracle_temp_account_fees(temp_price_account_serialized, oracle_account_serialized);
 
             ///////////////
-            //Since we are closing the price account, it means we aren't going to be calling the Withdraw, Borrow, Repay, or Liquidate function after that would close it for us.
-            //Lending Stats
+            //Since we are closing the price account, it means we aren't going to be calling the Withdraw, Borrow, Repay, or Liquidate function after that would close it for us and update the Lending Stats account.
+            //Lending Stats would normally be updated with one of those functions, but doing it here so the frontend can update automatically when the Lending Stats account is updated.
             let lending_stats_serialized = remaining_accounts_iter.next().ok_or(LendingError::MissingRemainingAccount)?;
             let mut lending_stats = validate_and_return_lending_stats_account(*ctx.program_id, lending_stats_serialized)?;
 
