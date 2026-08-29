@@ -81,7 +81,7 @@ pub struct LendingStats
     pub borrows: u128,
     pub repayments: u128,
     pub liquidations: u128,
-    pub snap_shots: u128,
+    pub refreshes: u128,
     pub fee_collections: u128
 }
 

@@ -2544,7 +2544,10 @@ describe("lending_protocol", () =>
       supplierUSDCMonthlyStatementRemainingAccount,
 
       //Oracle Account
-      oracleAddressRemainingAccount
+      oracleAddressRemainingAccount,
+
+      //LendingStats Account
+      lendingStatsRemainingAccount
     ]
 
     await program.provider.connection.sendRawTransaction(supplierUpdatePricesTransaction.serialize(), { skipPreflight: false })
@@ -2578,7 +2581,10 @@ describe("lending_protocol", () =>
       borrowerUSDCMonthlyStatementRemainingAccount,
 
       //Oracle Account
-      oracleAddressRemainingAccount
+      oracleAddressRemainingAccount,
+
+      //LendingStats Account
+      lendingStatsRemainingAccount
     ]
 
     await program.provider.connection.sendRawTransaction(borrowerUpdatePricesTransaction.serialize(), { skipPreflight: false })

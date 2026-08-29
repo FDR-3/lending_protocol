@@ -2605,6 +2605,17 @@ pub mod lending_protocol
             let oracle_account_serialized = remaining_accounts_iter.next().ok_or(LendingError::MissingRemainingAccount)?;
             require_keys_eq!(oracle_account_serialized.key(), price_validator.address, LendingError::PriceOracleKeyMisMatched);
             refund_oracle_temp_account_fees(temp_price_account_serialized, oracle_account_serialized);
+
+            ///////////////
+            //Since we are closing the price account, it means we aren't going to be calling the Withdraw, Borrow, Repay, or Liquidate function after that would close it for us.
+            //Lending Stats
+            let lending_stats_serialized = remaining_accounts_iter.next().ok_or(LendingError::MissingRemainingAccount)?;
+            let mut lending_stats = validate_and_return_lending_stats_account(*ctx.program_id, lending_stats_serialized)?;
+
+            lending_stats.refreshes += 1;
+
+            //Lending Stats (Skip 8 byte discriminator)
+            lending_stats.serialize(&mut &mut lending_stats_serialized.data.borrow_mut()[8..])?;
         }
 
         Ok(())
