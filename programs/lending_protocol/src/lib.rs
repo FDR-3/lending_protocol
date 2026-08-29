@@ -630,6 +630,7 @@ pub mod lending_protocol
                 )?;
             }
 
+            //Since the refresh_user_health_chunk function wasn't called since the user has no debt, we must update the Token Reserve and the user interest earned here
             let time_stamp = Clock::get()?.unix_timestamp as u64;
 
             //Calculate Token Reserve Previously Earned And Accrued Interest
