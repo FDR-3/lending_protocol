@@ -205,7 +205,7 @@ pub mod lending_protocol
 
     pub fn update_current_statement_month_and_year(ctx: Context<UpdateLendingProtocol>, statement_month: u8, statement_year: u16) -> Result<()> 
     {
-        let ceo = &mut ctx.accounts.ceo;
+        let ceo = &ctx.accounts.ceo;
         //Only the CEO can call this function
         require_keys_eq!(ctx.accounts.signer.key(), ceo.address.key(), LendingError::NotCEO);
 
@@ -220,7 +220,7 @@ pub mod lending_protocol
 
     pub fn update_max_tab_amount(ctx: Context<UpdateLendingProtocol>, new_max_tab_amount: u8) -> Result<()> 
     {
-        let ceo = &mut ctx.accounts.ceo;
+        let ceo = &ctx.accounts.ceo;
         //Only the CEO can call this function
         require_keys_eq!(ctx.accounts.signer.key(), ceo.address.key(), LendingError::NotCEO);
 
@@ -239,7 +239,7 @@ pub mod lending_protocol
         global_limit: u128,
         solvency_insurance_fee_rate: u16) -> Result<()> 
     {
-        let ceo = &mut ctx.accounts.ceo;
+        let ceo = &ctx.accounts.ceo;
         //Only the CEO can call this function
         require_keys_eq!(ctx.accounts.signer.key(), ceo.address.key(), LendingError::NotCEO);
 
@@ -291,7 +291,7 @@ pub mod lending_protocol
         global_limit: u128,
         solvency_insurance_fee_rate: u16) -> Result<()> 
     {
-        let ceo = &mut ctx.accounts.ceo;
+        let ceo = &ctx.accounts.ceo;
         //Only the CEO can call this function
         require_keys_eq!(ctx.accounts.signer.key(), ceo.address.key(), LendingError::NotCEO);
 
