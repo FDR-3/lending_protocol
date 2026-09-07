@@ -7513,7 +7513,7 @@
     {
       "code": 6009,
       "name": "InvalidBaseBorrowAPY",
-      "msg": "The base borrow apy can't be greater than 5%"
+      "msg": "The base borrow apy can't be greater than 44% when fixed, 5% otherwise"
     },
     {
       "code": 6010,
@@ -7733,7 +7733,7 @@
             "type": "u128"
           },
           {
-            "name": "snap_shots",
+            "name": "refreshes",
             "type": "u128"
           },
           {
@@ -7865,7 +7865,7 @@
             "type": "u64"
           },
           {
-            "name": "fees_generated_amount",
+            "name": "monthly_fees_generated_amount",
             "type": "u64"
           },
           {
