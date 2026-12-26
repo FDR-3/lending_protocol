@@ -192,11 +192,11 @@
           "type": "u8"
         },
         {
-          "name": "base_borrow_apy",
+          "name": "base_borrow_apr",
           "type": "u16"
         },
         {
-          "name": "use_fixed_borrow_apy",
+          "name": "use_fixed_borrow_apr",
           "type": "bool"
         },
         {
@@ -6754,11 +6754,11 @@
       ],
       "args": [
         {
-          "name": "base_borrow_apy",
+          "name": "base_borrow_apr",
           "type": "u16"
         },
         {
-          "name": "use_fixed_borrow_apy",
+          "name": "use_fixed_borrow_apr",
           "type": "bool"
         },
         {
@@ -7512,8 +7512,8 @@
     },
     {
       "code": 6009,
-      "name": "InvalidBaseBorrowAPY",
-      "msg": "The base borrow apy can't be greater than 44% when fixed, 5% otherwise"
+      "name": "InvalidBaseBorrowAPR",
+      "msg": "The base borrow apr can't be greater than 44% when fixed, 5% otherwise"
     },
     {
       "code": 6010,
@@ -8257,19 +8257,19 @@
             "type": "u8"
           },
           {
-            "name": "supply_apy",
+            "name": "supply_apr",
             "type": "u16"
           },
           {
-            "name": "borrow_apy",
+            "name": "borrow_apr",
             "type": "u16"
           },
           {
-            "name": "base_borrow_apy",
+            "name": "base_borrow_apr",
             "type": "u16"
           },
           {
-            "name": "use_fixed_borrow_apy",
+            "name": "use_fixed_borrow_apr",
             "type": "bool"
           },
           {

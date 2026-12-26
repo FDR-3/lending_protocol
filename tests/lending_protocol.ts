@@ -26,7 +26,7 @@ import { getLendingProtocolPDA,
   getlendingUserMonthlyStatementAccountPDA } from "./get_pdas"
 import { Token, ASSOCIATED_TOKEN_PROGRAM_ID, TOKEN_PROGRAM_ID } from "@solana/spl-token"
 import { errors } from "./errors"
-import { borrowWaitTimeInSeconds, useUSDCFixedBorrowAPY, baseBorrowAPY, runInsolventTest } from "./test_settings"
+import { borrowWaitTimeInSeconds, useUSDCFixedBorrowAPR, baseBorrowAPR, runInsolventTest } from "./test_settings"
 import type { PriceDataPayload } from "./types"
 import { solTestPriceDataPayload,
   solAndUSDCTestPriceDataPayload,
@@ -133,14 +133,14 @@ describe("lending_protocol", () =>
   var supplierWBtcMonthlyStatementRemainingAccount: { pubkey: anchor.web3.PublicKey; isSigner: boolean; isWritable: boolean }
   var borrowerWBtcMonthlyStatementRemainingAccount: { pubkey: anchor.web3.PublicKey; isSigner: boolean; isWritable: boolean }
 
-  const borrowAPY44Percent = 4400 //44.00%
+  const borrowAPR44Percent = 4400 //44.00%
   const globalLimitLow = new anchor.BN(1)
   const globalLimit1 = new anchor.BN(10_000_000_000)
   const globalLimit2 = new anchor.BN(20_000_000_000)
 
-  const baseBorrowAPYAbove5Percent = 501 //5.01%
-  const baseBorrowAPYAbove44Percent = 4401 //44.01%
-  const baseBorrowAPYBelove0Percent = -1 //-0.01%
+  const baseBorrowAPRAbove5Percent = 501 //5.01%
+  const baseBorrowAPRAbove44Percent = 4401 //44.01%
+  const baseBorrowAPRBelove0Percent = -1 //-0.01%
   const solvencyInsuranceFeeRateAbove4Percent = 401 //4.01%
   const solvencyInsuranceFeeRateBelove0Percent = -1 //-0.01%
   const solvencyInsuranceFeeRate4Percent = 400 //4.00%
@@ -494,7 +494,7 @@ describe("lending_protocol", () =>
 
     try
     {
-      await program.methods.addTokenReserve(solTokenDecimalAmount, baseBorrowAPY, true, globalLimit1, solvencyInsuranceFeeRate4Percent)
+      await program.methods.addTokenReserve(solTokenDecimalAmount, baseBorrowAPR, true, globalLimit1, solvencyInsuranceFeeRate4Percent)
       .accounts({ tokenMint: solTokenMintAddress, tokenProgram: TOKEN_PROGRAM_ID, signer: successorWalletKeypair.publicKey })
       .signers([successorWalletKeypair])
       .rpc()
@@ -507,13 +507,13 @@ describe("lending_protocol", () =>
     assert(errorMessage == errors.notCEOErrorMsg)
   })
 
-  it("Verifies That a Token Reserve Can't be Created With a Base Borrow APY Higher than 5% when the rate isn't fixed", async () => 
+  it("Verifies That a Token Reserve Can't be Created With a Base Borrow APR Higher than 5% when the rate isn't fixed", async () => 
   {
     var errorMessage = ""
  
     try
     {
-      await program.methods.addTokenReserve(solTokenDecimalAmount, baseBorrowAPYAbove5Percent, false, globalLimitLow, solvencyInsuranceFeeRate4Percent)
+      await program.methods.addTokenReserve(solTokenDecimalAmount, baseBorrowAPRAbove5Percent, false, globalLimitLow, solvencyInsuranceFeeRate4Percent)
       .accounts({ tokenMint: solTokenMintAddress, tokenProgram: TOKEN_PROGRAM_ID })
       .rpc()
     }
@@ -522,16 +522,16 @@ describe("lending_protocol", () =>
       errorMessage = error.error.errorMessage
     }
 
-    assert(errorMessage == errors.baseBorrowAPYTooHighErrorMsg)
+    assert(errorMessage == errors.baseBorrowAPRTooHighErrorMsg)
   })
 
-  it("Verifies That a Token Reserve Can't be Created With a Base Borrow APY Higher than 44% when the rate is fixed", async () => 
+  it("Verifies That a Token Reserve Can't be Created With a Base Borrow APR Higher than 44% when the rate is fixed", async () => 
   {
     var errorMessage = ""
  
     try
     {
-      await program.methods.addTokenReserve(solTokenDecimalAmount, baseBorrowAPYAbove44Percent, true, globalLimitLow, solvencyInsuranceFeeRate4Percent)
+      await program.methods.addTokenReserve(solTokenDecimalAmount, baseBorrowAPRAbove44Percent, true, globalLimitLow, solvencyInsuranceFeeRate4Percent)
       .accounts({ tokenMint: solTokenMintAddress, tokenProgram: TOKEN_PROGRAM_ID })
       .rpc()
     }
@@ -540,16 +540,16 @@ describe("lending_protocol", () =>
       errorMessage = error.error.errorMessage
     }
 
-    assert(errorMessage == errors.baseBorrowAPYTooHighErrorMsg)
+    assert(errorMessage == errors.baseBorrowAPRTooHighErrorMsg)
   })
 
-  it("Verifies That a Token Reserve Can't be Created With a Base Borrow APY Below 0%", async () => 
+  it("Verifies That a Token Reserve Can't be Created With a Base Borrow APR Below 0%", async () => 
   {
     var errorMessage = ""
 
     try
     {
-      await program.methods.addTokenReserve(solTokenDecimalAmount, baseBorrowAPYBelove0Percent, true, globalLimitLow, solvencyInsuranceFeeRate4Percent)
+      await program.methods.addTokenReserve(solTokenDecimalAmount, baseBorrowAPRBelove0Percent, true, globalLimitLow, solvencyInsuranceFeeRate4Percent)
       .accounts({ tokenMint: solTokenMintAddress, tokenProgram: TOKEN_PROGRAM_ID })
       .rpc()
     }
@@ -567,7 +567,7 @@ describe("lending_protocol", () =>
 
     try
     {
-      await program.methods.addTokenReserve(solTokenDecimalAmount, baseBorrowAPY, true, globalLimitLow, solvencyInsuranceFeeRateAbove4Percent)
+      await program.methods.addTokenReserve(solTokenDecimalAmount, baseBorrowAPR, true, globalLimitLow, solvencyInsuranceFeeRateAbove4Percent)
       .accounts({ tokenMint: solTokenMintAddress, tokenProgram: TOKEN_PROGRAM_ID })
       .rpc()
     }
@@ -585,7 +585,7 @@ describe("lending_protocol", () =>
 
     try
     {
-      await program.methods.addTokenReserve(solTokenDecimalAmount, baseBorrowAPY, true, globalLimitLow, solvencyInsuranceFeeRateBelove0Percent)
+      await program.methods.addTokenReserve(solTokenDecimalAmount, baseBorrowAPR, true, globalLimitLow, solvencyInsuranceFeeRateBelove0Percent)
       .accounts({ tokenMint: solTokenMintAddress, tokenProgram: TOKEN_PROGRAM_ID })
       .rpc()
     }
@@ -599,7 +599,7 @@ describe("lending_protocol", () =>
   
   it("Adds a wSOL Token Reserve", async () => 
   {
-    await program.methods.addTokenReserve(solTokenDecimalAmount, baseBorrowAPY, true, globalLimitLow, solvencyInsuranceFeeRate4Percent)
+    await program.methods.addTokenReserve(solTokenDecimalAmount, baseBorrowAPR, true, globalLimitLow, solvencyInsuranceFeeRate4Percent)
     .accounts({ tokenMint: solTokenMintAddress, tokenProgram: TOKEN_PROGRAM_ID })
     .rpc()
     
@@ -608,7 +608,7 @@ describe("lending_protocol", () =>
     assert(tokenReserve.tokenMintAddress.toBase58() == solTokenMintAddress.toBase58())
     assert(tokenReserve.tokenDecimalAmount == solTokenDecimalAmount)
     assert(tokenReserve.depositedAmount.eq(bnZero))
-    assert(tokenReserve.borrowApy == baseBorrowAPY)
+    assert(tokenReserve.borrowApr == baseBorrowAPR)
     assert(tokenReserve.globalLimit.eq(globalLimitLow))
     assert(tokenReserve.solvencyInsuranceFeeRate == solvencyInsuranceFeeRate4Percent)
 
@@ -785,7 +785,7 @@ describe("lending_protocol", () =>
 
     try
     {
-      await program.methods.updateTokenReserve(borrowAPY44Percent, true, globalLimit1, solvencyInsuranceFeeRate4Percent)
+      await program.methods.updateTokenReserve(borrowAPR44Percent, true, globalLimit1, solvencyInsuranceFeeRate4Percent)
       .accounts({ tokenMintAddress: solTokenMintAddress, signer: successorWalletKeypair.publicKey })
       .signers([successorWalletKeypair])
       .rpc()
@@ -798,14 +798,14 @@ describe("lending_protocol", () =>
     assert(errorMessage == errors.notCEOErrorMsg)
   })
 
-  it("Updates Token Reserve Borrow APY, Global Limit, and Solvency Insurance Rate", async () => 
+  it("Updates Token Reserve Borrow APR, Global Limit, and Solvency Insurance Rate", async () => 
   {
-    await program.methods.updateTokenReserve(borrowAPY44Percent, true, globalLimit2, solvencyInsuranceFeeRate1Percent)
+    await program.methods.updateTokenReserve(borrowAPR44Percent, true, globalLimit2, solvencyInsuranceFeeRate1Percent)
     .accounts({ tokenMintAddress: solTokenMintAddress })
     .rpc()
 
     const tokenReserve = await program.account.tokenReserve.fetch(getTokenReservePDA(solTokenMintAddress))
-    assert(tokenReserve.borrowApy == borrowAPY44Percent)
+    assert(tokenReserve.borrowApr == borrowAPR44Percent)
     assert(tokenReserve.globalLimit.eq(globalLimit2))
     assert(tokenReserve.solvencyInsuranceFeeRate == solvencyInsuranceFeeRate1Percent)
   })
@@ -1049,7 +1049,7 @@ describe("lending_protocol", () =>
   
   it("Adds a USDC Token Reserve", async () => 
   {
-    await program.methods.addTokenReserve(usdcTokenDecimalAmount, baseBorrowAPY, useUSDCFixedBorrowAPY, globalLimit1, solvencyInsuranceFeeRate4Percent)
+    await program.methods.addTokenReserve(usdcTokenDecimalAmount, baseBorrowAPR, useUSDCFixedBorrowAPR, globalLimit1, solvencyInsuranceFeeRate4Percent)
     .accounts({ tokenMint: usdcMint.publicKey, tokenProgram: TOKEN_2022_PROGRAM_ID })
     .rpc()
     
@@ -1058,7 +1058,7 @@ describe("lending_protocol", () =>
     assert(tokenReserve.tokenMintAddress.toBase58() == usdcMint.publicKey.toBase58())
     assert(tokenReserve.tokenDecimalAmount == usdcTokenDecimalAmount)
     assert(tokenReserve.depositedAmount.eq(bnZero))
-    assert(tokenReserve.borrowApy == baseBorrowAPY)
+    assert(tokenReserve.borrowApr == baseBorrowAPR)
     assert(tokenReserve.globalLimit.eq(globalLimit1))
     assert(tokenReserve.solvencyInsuranceFeeRate == solvencyInsuranceFeeRate4Percent)
 
@@ -1655,7 +1655,7 @@ describe("lending_protocol", () =>
     console.log("Token Reserve Supply Interest Change Index: ", Number(tokenReserve.supplyInterestChangeIndex))
     console.log("Token Reserve Borrow Interest Change Index: ", Number(tokenReserve.borrowInterestChangeIndex))
     assert(tokenReserve.borrowedAmount.eq(borrowerUSDCAmount))
-    assert(tokenReserve.supplyApy == tokenReserve.borrowApy * tokenReserve.utilizationRate / 10000)
+    assert(tokenReserve.supplyApr == tokenReserve.borrowApr * tokenReserve.utilizationRate / 10000)
     assert(tokenReserve.utilizationRate == Number(tokenReserve.borrowedAmount) / Number(tokenReserve.depositedAmount) * 10000)
     
     var lendingUserTabAccount = await program.account.lendingUserTabAccount.fetch(getLendingUserTabAccountPDA
@@ -2619,6 +2619,8 @@ describe("lending_protocol", () =>
     const tokenReserve = await program.account.tokenReserve.fetch(getTokenReservePDA(usdcMint.publicKey))
     console.log("Token Reserve Supply Interest Change Index: ", Number(tokenReserve.supplyInterestChangeIndex))
     console.log("Token Reserve Borrow Interest Change Index: ", Number(tokenReserve.borrowInterestChangeIndex))
+    console.log("Token Reserve Supply APR: ", Number(tokenReserve.supplyApr / 100), "%")
+    console.log("Token Reserve Borrow APR: ", Number(tokenReserve.borrowApr / 100), "%")
     console.log("Token Reserve Interest Earned: ", Number(tokenReserve.interestEarnedAmount))
     console.log("Token Reserve Interest Accrued: ", Number(tokenReserve.interestAccruedAmount))
     console.log("Token Reserve SolvencyFees: ", Number(tokenReserve.uncollectedSolvencyInsuranceFeesAmount))
@@ -3121,15 +3123,15 @@ describe("lending_protocol", () =>
 
   it("Adds a DAI, WEth, and WBtc Token Reserves", async () => 
   {
-    await program.methods.addTokenReserve(daiTokenDecimalAmount, baseBorrowAPY, useUSDCFixedBorrowAPY, globalLimit1, solvencyInsuranceFeeRate4Percent)
+    await program.methods.addTokenReserve(daiTokenDecimalAmount, baseBorrowAPR, useUSDCFixedBorrowAPR, globalLimit1, solvencyInsuranceFeeRate4Percent)
     .accounts({ tokenMint: daiMint.publicKey, tokenProgram: TOKEN_2022_PROGRAM_ID })
     .rpc()
 
-    await program.methods.addTokenReserve(wethTokenDecimalAmount, baseBorrowAPY, useUSDCFixedBorrowAPY, globalLimit1, solvencyInsuranceFeeRate4Percent)
+    await program.methods.addTokenReserve(wethTokenDecimalAmount, baseBorrowAPR, useUSDCFixedBorrowAPR, globalLimit1, solvencyInsuranceFeeRate4Percent)
     .accounts({ tokenMint: wethMint.publicKey, tokenProgram: TOKEN_2022_PROGRAM_ID })
     .rpc()
 
-    await program.methods.addTokenReserve(wbtcTokenDecimalAmount, baseBorrowAPY, useUSDCFixedBorrowAPY, globalLimit1, solvencyInsuranceFeeRate4Percent)
+    await program.methods.addTokenReserve(wbtcTokenDecimalAmount, baseBorrowAPR, useUSDCFixedBorrowAPR, globalLimit1, solvencyInsuranceFeeRate4Percent)
     .accounts({ tokenMint: wbtcMint.publicKey, tokenProgram: TOKEN_2022_PROGRAM_ID })
     .rpc()
 
@@ -3138,7 +3140,7 @@ describe("lending_protocol", () =>
     assert(daiTokenReserve.tokenMintAddress.toBase58() == daiMint.publicKey.toBase58())
     assert(daiTokenReserve.tokenDecimalAmount == daiTokenDecimalAmount)
     assert(daiTokenReserve.depositedAmount.eq(bnZero))
-    assert(daiTokenReserve.borrowApy == baseBorrowAPY)
+    assert(daiTokenReserve.borrowApr == baseBorrowAPR)
     assert(daiTokenReserve.globalLimit.eq(globalLimit1))
     assert(daiTokenReserve.solvencyInsuranceFeeRate == solvencyInsuranceFeeRate4Percent)
 
@@ -3147,7 +3149,7 @@ describe("lending_protocol", () =>
     assert(wethTokenReserve.tokenMintAddress.toBase58() == wethMint.publicKey.toBase58())
     assert(wethTokenReserve.tokenDecimalAmount == wethTokenDecimalAmount)
     assert(wethTokenReserve.depositedAmount.eq(bnZero))
-    assert(wethTokenReserve.borrowApy == baseBorrowAPY)
+    assert(wethTokenReserve.borrowApr == baseBorrowAPR)
     assert(wethTokenReserve.globalLimit.eq(globalLimit1))
     assert(wethTokenReserve.solvencyInsuranceFeeRate == solvencyInsuranceFeeRate4Percent)
 
@@ -3156,7 +3158,7 @@ describe("lending_protocol", () =>
     assert(wbtcTokenReserve.tokenMintAddress.toBase58() == wbtcMint.publicKey.toBase58())
     assert(wbtcTokenReserve.tokenDecimalAmount == wbtcTokenDecimalAmount)
     assert(wbtcTokenReserve.depositedAmount.eq(bnZero))
-    assert(wbtcTokenReserve.borrowApy == baseBorrowAPY)
+    assert(wbtcTokenReserve.borrowApr == baseBorrowAPR)
     assert(wbtcTokenReserve.globalLimit.eq(globalLimit1))
     assert(wbtcTokenReserve.solvencyInsuranceFeeRate == solvencyInsuranceFeeRate4Percent)
 

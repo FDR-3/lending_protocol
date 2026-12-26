@@ -200,6 +200,10 @@ pub mod lending_protocol
         let mut data = temp_price_account_info.try_borrow_mut_data()?;
         data.fill(0);
 
+        //4. Reassign to System Program (Standard Solana cleanup)
+        //This throws an error and prevents the account from being reopened
+        //temp_price_account_info.assign(&system_program::ID);
+
         Ok(())
     }
 
@@ -234,8 +238,8 @@ pub mod lending_protocol
 
     pub fn add_token_reserve(ctx: Context<AddTokenReserve>,
         token_decimal_amount: u8,
-        base_borrow_apy: u16,
-        use_fixed_borrow_apy: bool,
+        base_borrow_apr: u16,
+        use_fixed_borrow_apr: bool,
         global_limit: u128,
         solvency_insurance_fee_rate: u16) -> Result<()> 
     {
@@ -243,17 +247,17 @@ pub mod lending_protocol
         //Only the CEO can call this function
         require_keys_eq!(ctx.accounts.signer.key(), ceo.address.key(), LendingError::NotCEO);
 
-        if use_fixed_borrow_apy
+        if use_fixed_borrow_apr
         {
             //When fixed rate
-            //Base Borrow APY can't be greater than 44%, 0.44 in decimal form, 4400 in fixed point notation
-            require!(base_borrow_apy <= 4400, LendingError::InvalidBaseBorrowAPY);
+            //Base Borrow APR can't be greater than 44%, 0.44 in decimal form, 4400 in fixed point notation
+            require!(base_borrow_apr <= 4400, LendingError::InvalidBaseBorrowAPR);
         }
         else
         {
             //When not fixed rate
-            //Base Borrow APY can't be greater than 5%, 0.05 in decimal form, 500 in fixed point notation
-            require!(base_borrow_apy <= 500, LendingError::InvalidBaseBorrowAPY);
+            //Base Borrow APR can't be greater than 5%, 0.05 in decimal form, 500 in fixed point notation
+            require!(base_borrow_apr <= 500, LendingError::InvalidBaseBorrowAPR);
         }
         
         //Solvency Insurance Fee on interest earned rate can't be greater than 4%, 0.04 in decimal form, 400 in fixed point notation
@@ -264,9 +268,9 @@ pub mod lending_protocol
         token_reserve.bump = ctx.bumps.token_reserve;
         token_reserve.token_mint_address = ctx.accounts.token_mint.key();
         token_reserve.token_decimal_amount = token_decimal_amount;
-        token_reserve.borrow_apy = base_borrow_apy;
-        token_reserve.base_borrow_apy = base_borrow_apy;
-        token_reserve.use_fixed_borrow_apy = use_fixed_borrow_apy;
+        token_reserve.borrow_apr = base_borrow_apr;
+        token_reserve.base_borrow_apr = base_borrow_apr;
+        token_reserve.use_fixed_borrow_apr = use_fixed_borrow_apr;
         token_reserve.global_limit = global_limit;
         token_reserve.solvency_insurance_fee_rate = solvency_insurance_fee_rate;
         token_reserve.supply_interest_change_index = 1_000_000_000_000_000_000;
@@ -278,16 +282,16 @@ pub mod lending_protocol
         msg!("Added Token Reserve #{}", token_reserve_stats.token_reserve_count);
         msg!("Token Mint Address: {}", ctx.accounts.token_mint.key());
         msg!("Token Decimal Amount: {}", token_decimal_amount);
-        msg!("Base Borrow APY: {}", base_borrow_apy);
-        msg!("Use fixed Borrow APY: {}", use_fixed_borrow_apy);
+        msg!("Base Borrow APR: {}", base_borrow_apr);
+        msg!("Use fixed Borrow APR: {}", use_fixed_borrow_apr);
         msg!("Global Limit: {}", global_limit);
             
         Ok(())
     }
 
     pub fn update_token_reserve(ctx: Context<UpdateTokenReserve>,
-        base_borrow_apy: u16,
-        use_fixed_borrow_apy: bool,
+        base_borrow_apr: u16,
+        use_fixed_borrow_apr: bool,
         global_limit: u128,
         solvency_insurance_fee_rate: u16) -> Result<()> 
     {
@@ -295,17 +299,17 @@ pub mod lending_protocol
         //Only the CEO can call this function
         require_keys_eq!(ctx.accounts.signer.key(), ceo.address.key(), LendingError::NotCEO);
 
-        if use_fixed_borrow_apy
+        if use_fixed_borrow_apr
         {
             //When fixed rate
-            //Base Borrow APY can't be greater than 44%, 0.44 in decimal form, 4400 in fixed point notation
-            require!(base_borrow_apy <= 4400, LendingError::InvalidBaseBorrowAPY);
+            //Base Borrow APR can't be greater than 44%, 0.44 in decimal form, 4400 in fixed point notation
+            require!(base_borrow_apr <= 4400, LendingError::InvalidBaseBorrowAPR);
         }
         else
         {
             //When not fixed rate
-            //Base Borrow APY can't be greater than 5%, 0.05 in decimal form, 500 in fixed point notation
-            require!(base_borrow_apy <= 500, LendingError::InvalidBaseBorrowAPY);
+            //Base Borrow APR can't be greater than 5%, 0.05 in decimal form, 500 in fixed point notation
+            require!(base_borrow_apr <= 500, LendingError::InvalidBaseBorrowAPR);
         }
 
         //Solvency Insurance Fee on interest earned rate can't be greater than 4%, 0.04 in decimal form, 400 in fixed point notation
@@ -314,8 +318,8 @@ pub mod lending_protocol
         let token_reserve_stats = &mut ctx.accounts.token_reserve_stats;
         let token_reserve = &mut ctx.accounts.token_reserve;
 
-        //If the value of the Token Reserve Borrow APY will change, calculate previous interest changes before updating it
-        if token_reserve.base_borrow_apy != base_borrow_apy || token_reserve.use_fixed_borrow_apy != use_fixed_borrow_apy
+        //If the value of the Token Reserve Borrow APR will change, calculate previous interest changes before updating it
+        if token_reserve.base_borrow_apr != base_borrow_apr || token_reserve.use_fixed_borrow_apr != use_fixed_borrow_apr
         {
             let time_stamp = Clock::get()?.unix_timestamp as u64;
 
@@ -323,18 +327,18 @@ pub mod lending_protocol
             update_token_reserve_supply_and_borrow_interest_change_index(token_reserve, time_stamp, None)?;
         }
 
-        token_reserve.base_borrow_apy = base_borrow_apy;
-        token_reserve.use_fixed_borrow_apy = use_fixed_borrow_apy;
+        token_reserve.base_borrow_apr = base_borrow_apr;
+        token_reserve.use_fixed_borrow_apr = use_fixed_borrow_apr;
         token_reserve.global_limit = global_limit;
         token_reserve.solvency_insurance_fee_rate = solvency_insurance_fee_rate;
         token_reserve_stats.token_reserves_updated_count += 1;
 
-        //Update Token Reserve Global Utilization Rate, Borrow APY, and, Supply APY
+        //Update Token Reserve Global Utilization Rate, Borrow APR, and, Supply APR
         update_token_reserve_rates(token_reserve)?;
 
         msg!("Token Reserve Updated");
         msg!("Token ID: {}", token_reserve.token_id);
-        msg!("New Base Borrow APY: {}", base_borrow_apy);
+        msg!("New Base Borrow APR: {}", base_borrow_apr);
         msg!("New Global Limit: {}",  global_limit);
             
         Ok(())
@@ -541,7 +545,7 @@ pub mod lending_protocol
         lending_user_monthly_statement_account.monthly_deposited_amount += amount;
         lending_user_monthly_statement_account.snap_shot_balance_amount = lending_user_tab_account.deposited_amount;
 
-        //Update Token Reserve Global Utilization Rate, Borrow APY, Supply APY, and the SubMarket/User time stamp based interest indexes
+        //Update Token Reserve Global Utilization Rate, Borrow APR, Supply APR, and the SubMarket/User time stamp based interest indexes
         update_token_reserve_rates(token_reserve)?;
         sub_market.supply_interest_change_index = token_reserve.supply_interest_change_index;
         sub_market.borrow_interest_change_index = token_reserve.borrow_interest_change_index;
@@ -744,7 +748,7 @@ pub mod lending_protocol
         lending_user_monthly_statement_account.monthly_withdrawal_amount += withdraw_amount;
         lending_user_monthly_statement_account.snap_shot_balance_amount = lending_user_tab_account.deposited_amount;
         
-        //Update Token Reserve Global Utilization Rate, Borrow APY, Supply APY, and the SubMarket/User time stamp based interest indexes
+        //Update Token Reserve Global Utilization Rate, Borrow APR, Supply APR, and the SubMarket/User time stamp based interest indexes
         update_token_reserve_rates(token_reserve)?;
         sub_market.supply_interest_change_index = token_reserve.supply_interest_change_index;
         sub_market.borrow_interest_change_index = token_reserve.borrow_interest_change_index;
@@ -917,7 +921,7 @@ pub mod lending_protocol
         lending_user_monthly_statement_account.monthly_borrowed_amount += borrow_amount;
         lending_user_monthly_statement_account.snap_shot_debt_amount = lending_user_tab_account.borrowed_amount;
 
-        //Update Token Reserve Global Utilization Rate, Borrow APY, Supply APY, and the SubMarket/User time stamp based interest indexes
+        //Update Token Reserve Global Utilization Rate, Borrow APR, Supply APR, and the SubMarket/User time stamp based interest indexes
         update_token_reserve_rates(token_reserve)?;
         sub_market.supply_interest_change_index = token_reserve.supply_interest_change_index;
         sub_market.borrow_interest_change_index = token_reserve.borrow_interest_change_index;
@@ -1052,7 +1056,7 @@ pub mod lending_protocol
         lending_user_monthly_statement_account.monthly_repaid_debt_amount += repayment_amount;
         lending_user_monthly_statement_account.snap_shot_debt_amount = lending_user_tab_account.borrowed_amount;
         
-        //Update Token Reserve Global Utilization Rate, Borrow APY, Supply APY, and the SubMarket/User time stamp based interest indexes
+        //Update Token Reserve Global Utilization Rate, Borrow APR, Supply APR, and the SubMarket/User time stamp based interest indexes
         update_token_reserve_rates(token_reserve)?;
         sub_market.supply_interest_change_index = token_reserve.supply_interest_change_index;
         sub_market.borrow_interest_change_index = token_reserve.borrow_interest_change_index;
@@ -1512,7 +1516,7 @@ pub mod lending_protocol
         //Update Stat Listener
         lending_stats.liquidations += 1;
         
-        //Update Repayment Token Reserve Global Utilization Rate, Borrow APY, Supply APY, and the SubMarket/User time stamp based interest indexes
+        //Update Repayment Token Reserve Global Utilization Rate, Borrow APR, Supply APR, and the SubMarket/User time stamp based interest indexes
         update_token_reserve_rates(repayment_token_reserve)?;
         repayment_sub_market.supply_interest_change_index = repayment_token_reserve.supply_interest_change_index;
         repayment_sub_market.borrow_interest_change_index = repayment_token_reserve.borrow_interest_change_index;
@@ -1521,7 +1525,7 @@ pub mod lending_protocol
         liquidator_repayment_tab_account.supply_interest_change_index = repayment_token_reserve.supply_interest_change_index;
         liquidator_repayment_tab_account.borrow_interest_change_index = repayment_token_reserve.borrow_interest_change_index;
 
-        //Update Liquidation Token Reserve Global Utilization Rate, Borrow APY, Supply APY, and the SubMarket/User time stamp based interest indexes
+        //Update Liquidation Token Reserve Global Utilization Rate, Borrow APR, Supply APR, and the SubMarket/User time stamp based interest indexes
         update_token_reserve_rates(liquidation_token_reserve)?;
         liquidation_sub_market.supply_interest_change_index = liquidation_token_reserve.supply_interest_change_index;
         liquidation_sub_market.borrow_interest_change_index = liquidation_token_reserve.borrow_interest_change_index;
@@ -1981,7 +1985,7 @@ pub mod lending_protocol
         //Update Stat Listener
         lending_stats.liquidations += 1;
         
-        //Update Token Reserve Global Utilization Rate, Borrow APY, Supply APY
+        //Update Token Reserve Global Utilization Rate, Borrow APR, Supply APR
         update_token_reserve_rates(token_reserve)?;
 
         //Update Repayment SubMarket/User time stamp based interest indexes
@@ -2376,7 +2380,7 @@ pub mod lending_protocol
         //Update Stat Listener
         lending_stats.liquidations += 1;
         
-        //Update Token Reserve Global Utilization Rate, Borrow APY, Supply APY
+        //Update Token Reserve Global Utilization Rate, Borrow APR, Supply APR
         update_token_reserve_rates(token_reserve)?;
 
         //Update Repayment SubMarket/User time stamp based interest indexes
@@ -2557,7 +2561,7 @@ pub mod lending_protocol
                 &mut monthly_statement_account
             )?;
             
-            //Update Token Reserve Global Utilization Rate, Borrow APY, Supply APY, and the SubMarket/User time stamp based interest indexes
+            //Update Token Reserve Global Utilization Rate, Borrow APR, Supply APR, and the SubMarket/User time stamp based interest indexes
             update_token_reserve_rates(token_reserve)?;
             sub_market.supply_interest_change_index = token_reserve.supply_interest_change_index;
             sub_market.borrow_interest_change_index = token_reserve.borrow_interest_change_index;
@@ -2746,7 +2750,7 @@ pub mod lending_protocol
         lending_user_monthly_statement_account.monthly_sub_market_fees_collected_amount += sub_market.uncollected_sub_market_fees_amount as u64;
         lending_user_monthly_statement_account.snap_shot_balance_amount = lending_user_tab_account.deposited_amount;
 
-        //Update Token Reserve Global Utilization Rate, Borrow APY, Supply APY, and the SubMarket/User time stamp based interest indexes
+        //Update Token Reserve Global Utilization Rate, Borrow APR, Supply APR, and the SubMarket/User time stamp based interest indexes
         update_token_reserve_rates(token_reserve)?;
         sub_market.supply_interest_change_index = token_reserve.supply_interest_change_index;
         sub_market.borrow_interest_change_index = token_reserve.borrow_interest_change_index;
@@ -2922,7 +2926,7 @@ pub mod lending_protocol
         destination_lending_user_monthly_statement_account.monthly_deposited_amount += initial_sub_market.uncollected_sub_market_fees_amount as u64; //Treating this as a deposit into destination submarket.
         destination_lending_user_monthly_statement_account.snap_shot_balance_amount = destination_lending_user_tab_account.deposited_amount;
 
-        //Update Token Reserve Global Utilization Rate, Borrow APY, Supply APY, and the SubMarket/User time stamp based interest indexes
+        //Update Token Reserve Global Utilization Rate, Borrow APR, Supply APR, and the SubMarket/User time stamp based interest indexes
         update_token_reserve_rates(token_reserve)?;
         destination_sub_market.supply_interest_change_index = token_reserve.supply_interest_change_index;
         destination_sub_market.borrow_interest_change_index = token_reserve.borrow_interest_change_index;
@@ -3186,7 +3190,7 @@ pub mod lending_protocol
         lending_user_monthly_statement_account.monthly_liquidation_fees_collected_amount += token_reserve.uncollected_liquidation_fees_amount as u64;
         lending_user_monthly_statement_account.snap_shot_balance_amount = lending_user_tab_account.deposited_amount;
 
-        //Update Token Reserve Global Utilization Rate, Borrow APY, Supply APY, and the SubMarket/User time stamp based interest indexes
+        //Update Token Reserve Global Utilization Rate, Borrow APR, Supply APR, and the SubMarket/User time stamp based interest indexes
         update_token_reserve_rates(token_reserve)?;
         sub_market.supply_interest_change_index = token_reserve.supply_interest_change_index;
         sub_market.borrow_interest_change_index = token_reserve.borrow_interest_change_index;

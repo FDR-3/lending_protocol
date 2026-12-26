@@ -21,25 +21,25 @@ const SOL_TOKEN_MINT_ADDRESS: Pubkey = pubkey!("So111111111111111111111111111111
         let old_supply_interest_index_fp = FixedPoint::from_int(token_reserve.supply_interest_change_index as u64);
         let old_borrow_interest_index_fp = FixedPoint::from_int(token_reserve.borrow_interest_change_index as u64);
         let number_one_fp = FixedPoint::from_int(1);
-        let supply_apy_fp = FixedPoint::from_bps(token_reserve.supply_apy as u64)?;
-        let borrow_apy_fp = FixedPoint::from_bps(token_reserve.borrow_apy as u64)?;
+        let supply_apr_fp = FixedPoint::from_bps(token_reserve.supply_apr as u64)?;
+        let borrow_apr_fp = FixedPoint::from_bps(token_reserve.borrow_apr as u64)?;
         let change_in_time = new_time_stamp - token_reserve.last_lending_activity_time_stamp;
         let change_in_time_fp =  FixedPoint::from_int(change_in_time);
         let seconds_in_a_year_fp = FixedPoint::from_int(31_556_952); //1 year = (365.2425 days) × (24 hours/day) × (3600 seconds/hour) = 31,556,952 seconds
         
-        //Set Token Reserve Supply Interest Index = Old Supply Interest Index * (1 + Supply APY * Δt/Seconds in a Year)
+        //Set Token Reserve Supply Interest Index = Old Supply Interest Index * (1 + Supply APR * Δt/Seconds in a Year)
         //Multiply before dividing to help keep precision
-        let supply_apy_mul_change_in_time_fp = supply_apy_fp.mul(&change_in_time_fp)?;
-        let interest_change_factor_fp = supply_apy_mul_change_in_time_fp.div(&seconds_in_a_year_fp)?;
+        let supply_apr_mul_change_in_time_fp = supply_apr_fp.mul(&change_in_time_fp)?;
+        let interest_change_factor_fp = supply_apr_mul_change_in_time_fp.div(&seconds_in_a_year_fp)?;
         let one_plus_interest_change_factor_fp = number_one_fp.add(&interest_change_factor_fp)?;
         let new_supply_interest_index_fp = old_supply_interest_index_fp.mul(&one_plus_interest_change_factor_fp)?;
         let new_supply_interest_index = new_supply_interest_index_fp.to_u128()?;
         token_reserve.supply_interest_change_index = new_supply_interest_index;
 
-        //Set Token Reserve Borrow Interest Index = Old Borrow Interest Index * (1 + Borrow APY * Δt/Seconds in a Year)
+        //Set Token Reserve Borrow Interest Index = Old Borrow Interest Index * (1 + Borrow APR * Δt/Seconds in a Year)
         //Multiply before dividing to help keep precision
-        let borrow_apy_mul_change_in_time_fp = borrow_apy_fp.mul(&change_in_time_fp)?;
-        let interest_change_factor_fp = borrow_apy_mul_change_in_time_fp.div(&seconds_in_a_year_fp)?;
+        let borrow_apr_mul_change_in_time_fp = borrow_apr_fp.mul(&change_in_time_fp)?;
+        let interest_change_factor_fp = borrow_apr_mul_change_in_time_fp.div(&seconds_in_a_year_fp)?;
         let one_plus_interest_change_factor_fp = number_one_fp.add(&interest_change_factor_fp)?;
         let new_borrow_interest_index_fp = old_borrow_interest_index_fp.mul(&one_plus_interest_change_factor_fp)?;
         let new_borrow_interest_index = new_borrow_interest_index_fp.to_u128()?;
@@ -79,12 +79,12 @@ pub fn update_token_reserve_supply_and_borrow_interest_change_index<'info>(
         let three_fp = FixedPoint::from_int(3);
         let four_fp = FixedPoint::from_int(4);
 
-        //let supply_apy_fp = FixedPoint::from_bps(token_reserve.supply_apy as u64).map_err(|e| e)?;
-        //let borrow_apy_fp = FixedPoint::from_bps(token_reserve.borrow_apy as u64).map_err(|e| e)?;
-        let supply_apy_fp = FixedPoint::from_bps(token_reserve.supply_apy as u64)
+        //let supply_apr_fp = FixedPoint::from_bps(token_reserve.supply_apr as u64).map_err(|e| e)?;
+        //let borrow_apr_fp = FixedPoint::from_bps(token_reserve.borrow_apr as u64).map_err(|e| e)?;
+        let supply_apr_fp = FixedPoint::from_bps(token_reserve.supply_apr as u64)
             .map_err(|_| anchor_lang::prelude::ProgramError::InvalidArgument)?;
 
-        let borrow_apy_fp = FixedPoint::from_bps(token_reserve.borrow_apy as u64)
+        let borrow_apr_fp = FixedPoint::from_bps(token_reserve.borrow_apr as u64)
             .map_err(|_| anchor_lang::prelude::ProgramError::InvalidArgument)?;
         
         let change_in_time = new_time_stamp - token_reserve.last_lending_activity_time_stamp;
@@ -92,11 +92,11 @@ pub fn update_token_reserve_supply_and_borrow_interest_change_index<'info>(
         let seconds_in_a_year_fp = FixedPoint::from_int(31_556_952); 
 
         //Taylor Series 4th Order Interest Calculation: e^x = 1 + x + (x^2 / 2!) + (x^3 / 3!) + (x^4 / 4!) 
-        //1. Calculate common time factor x: APY * Δt / seconds_in_a_year
-        //We multiply by APY first (before dividing) in the steps below to preserve fixed-point precision
+        //1. Calculate common time factor x: APR * Δt / seconds_in_a_year
+        //We multiply by APR first (before dividing) in the steps below to preserve fixed-point precision
         
         //--- SUPPLY INTEREST COMPOUNDING (Taylor Series 4th Order) ---
-        let supply_x = supply_apy_fp.mul(&change_in_time_fp).map_err(|_| anchor_lang::prelude::ProgramError::ArithmeticOverflow)?
+        let supply_x = supply_apr_fp.mul(&change_in_time_fp).map_err(|_| anchor_lang::prelude::ProgramError::ArithmeticOverflow)?
             .div(&seconds_in_a_year_fp).map_err(|_| anchor_lang::prelude::ProgramError::ArithmeticOverflow)?;
         
         let s_term1 = supply_x.clone(); // x
@@ -117,7 +117,7 @@ pub fn update_token_reserve_supply_and_borrow_interest_change_index<'info>(
             .map_err(|_| anchor_lang::prelude::ProgramError::ArithmeticOverflow)?.value.as_u128();
 
         //--- BORROW INTEREST COMPOUNDING (Taylor Series 4th Order) ---
-        let borrow_x = borrow_apy_fp.mul(&change_in_time_fp).map_err(|_| anchor_lang::prelude::ProgramError::ArithmeticOverflow)?
+        let borrow_x = borrow_apr_fp.mul(&change_in_time_fp).map_err(|_| anchor_lang::prelude::ProgramError::ArithmeticOverflow)?
             .div(&seconds_in_a_year_fp).map_err(|_| anchor_lang::prelude::ProgramError::ArithmeticOverflow)?;
         
         let b_term1 = borrow_x.clone(); // x
@@ -155,14 +155,14 @@ pub fn update_token_reserve_supply_and_borrow_interest_change_index<'info>(
     Ok(())
 }
 
-//Helper function to update Token Reserve Utilization Rate, Borrow APY, and Supply APY after a lending transaction (deposit, withdraw, borrow, repay, liquidate)
+//Helper function to update Token Reserve Utilization Rate, Borrow APR, and Supply APR after a lending transaction (deposit, withdraw, borrow, repay, liquidate)
 pub fn update_token_reserve_rates<'info>(token_reserve: &mut Structs::TokenReserve) -> Result<()>
 {
     if token_reserve.borrowed_amount == 0
     {
         token_reserve.utilization_rate = 0;
-        token_reserve.supply_apy = 0; //There can be no supply apy if no one is borrowing
-        token_reserve.borrow_apy = token_reserve.base_borrow_apy;
+        token_reserve.supply_apr = 0; //There can be no supply apr if no one is borrowing
+        token_reserve.borrow_apr = token_reserve.base_borrow_apr;
     }
     else
     {
@@ -174,59 +174,60 @@ pub fn update_token_reserve_rates<'info>(token_reserve: &mut Structs::TokenReser
         let utilization_rate = borrowed_amount_scaled / token_reserve.deposited_amount;
         token_reserve.utilization_rate = utilization_rate as u16;
 
-        //Set Borrow APY
-        if token_reserve.use_fixed_borrow_apy
+        //Set Borrow APR
+        if token_reserve.use_fixed_borrow_apr
         {
-            token_reserve.borrow_apy = token_reserve.base_borrow_apy;
+            token_reserve.borrow_apr = token_reserve.base_borrow_apr;
         }
         else
         {
             let optimal_utilization_rate = 7_000; //7_000 = 70.00%
             let utilization_rate = token_reserve.utilization_rate as u128;
             
-            //Borrow APY = Borrow APY Base(Borrow APY Slope1 in this case) + ((Utilization Rate/Optimal Utialization Rate) * Borrow APY Slope1)
-            //Setting Borrow APY Base to Borrow APY Slope1 in this case
+            //Borrow APR = Borrow APR Base(Borrow APR Slope1 in this case) + ((Utilization Rate/Optimal Utialization Rate) * Borrow APR Slope1)
+            //Setting Borrow APR Base to Borrow APR Slope1 in this case
             if utilization_rate < optimal_utilization_rate
             {
-                //Max Borrow Rate = token_reserve.base_borrow_apy + token_reserve.base_borrow_apy @Less Than 70% Utilization Rate
-                let borrow_apy_slope1 = token_reserve.base_borrow_apy as u128;
+                //Max Borrow Rate = token_reserve.base_borrow_apr + token_reserve.base_borrow_apr @Less Than 70% Utilization Rate
+                let borrow_apr_slope1 = token_reserve.base_borrow_apr as u128;
                 //Multiply before dividing to help keep precision
-                let u_rate_times_borrow_apy_slope1 = utilization_rate * borrow_apy_slope1;
-                let u_rate_times_borrow_apy_slope1_divide_optimal_u_rate = u_rate_times_borrow_apy_slope1 / optimal_utilization_rate;
+                let u_rate_times_borrow_apr_slope1 = utilization_rate * borrow_apr_slope1;
+                let u_rate_times_borrow_apr_slope1_divide_optimal_u_rate = u_rate_times_borrow_apr_slope1 / optimal_utilization_rate;
 
-                //Max Borrow Rate = token_reserve.base_borrow_apy + token_reserve.base_borrow_apy @Less Than 70% Utilization Rate
-                token_reserve.borrow_apy = (borrow_apy_slope1 + u_rate_times_borrow_apy_slope1_divide_optimal_u_rate) as u16;
+                //Max Borrow Rate = token_reserve.base_borrow_apr + token_reserve.base_borrow_apr @Less Than 70% Utilization Rate
+                token_reserve.borrow_apr = (borrow_apr_slope1 + u_rate_times_borrow_apr_slope1_divide_optimal_u_rate) as u16;
             }
             else
             {
-                //Max Borrow Rate = 10% + 34% = 44% @100% Utilization Rate. Max base borrow apy is 5% when not fixed. I think having a rate more than 44% would appear too pay day loany...just seems like a bad look lol.
-                let borrow_apy_slope2 = 3_400; //3,400 = 34.00%
+                //Max Borrow Rate = 10% + 34% = 44% @100% Utilization Rate. Max base borrow apr is 5% when not fixed. I think having a rate more than 44% would appear too pay day loany...just seems like a bad look lol.
+                let borrow_apr_slope2 = 3_400; //3,400 = 34.00%
 
                 /*
-                * Formula: New High Rate Base = (Current Utilization Rate - Optimal Utilization Rate) / (100% - Optimal Utilization Rate) * Borrow APY Slope 2
+                * Formula: New High Rate Base = (Current Utilization Rate - Optimal Utilization Rate) / (100% - Optimal Utilization Rate) * Borrow APR Slope 2
                 * * This linearly scales the interest rate upward from the 10% base rate at 70% utilization, 
-                * reaching the full 34% slope cap (44% total APY) only when utilization hits 100%.
+                * reaching the full 34% slope cap (44% total APR) only when utilization hits 100%.
                 * * Order of operations: Multiply before dividing to prevent integer truncation / precision loss.
                 */
                 let u_rate_minus_optimal_u_rate = utilization_rate - optimal_utilization_rate;
                 let one_hundred_percent_minus_optimal_u_rate = decimal_scaling - optimal_utilization_rate;
                 //Multiply before dividing to help keep precision
-                let u_rate_minus_optimal_u_rate_times_borrow_apy_slope2 = u_rate_minus_optimal_u_rate * borrow_apy_slope2;
-                let new_high_rate_base = u_rate_minus_optimal_u_rate_times_borrow_apy_slope2 / one_hundred_percent_minus_optimal_u_rate;
+                let u_rate_minus_optimal_u_rate_times_borrow_apr_slope2 = u_rate_minus_optimal_u_rate * borrow_apr_slope2;
+                let new_high_rate_base = u_rate_minus_optimal_u_rate_times_borrow_apr_slope2 / one_hundred_percent_minus_optimal_u_rate;
 
-                //Max Borrow Rate = 10% + 34% = 44% @100% Utilization Rate. Max base borrow apy is 5%.
-                token_reserve.borrow_apy = (token_reserve.base_borrow_apy * 2) + new_high_rate_base as u16;
+                //Max Borrow Rate = 10% + 34% = 44% @100% Utilization Rate. Max base borrow apr is 5%.
+                token_reserve.borrow_apr = (token_reserve.base_borrow_apr * 2) + new_high_rate_base as u16;
             }
         }
 
-        //Set Supply APY = Borrowed APY * Utilization Rate
-        let unscaled_supply_apy = token_reserve.borrow_apy as u32 * token_reserve.utilization_rate as u32;
-        token_reserve.supply_apy = (unscaled_supply_apy / decimal_scaling as u32) as u16;
+        //Set Supply APR = Borrowed APR * Utilization Rate
+        //Utilization Rate = Borrowed Amount / Deposited Amount
+        let temp_value = token_reserve.borrow_apr as u128 * token_reserve.borrowed_amount;
+        token_reserve.supply_apr = (temp_value / token_reserve.deposited_amount) as u16;
     }
     
     msg!("Updated Token Reserve Rates");
     msg!("Utilization Rate: {}", token_reserve.utilization_rate as f64 / 100.0);
-    msg!("Supply Apy: {}", token_reserve.supply_apy as f64 / 100.0);
+    msg!("Supply Apr: {}", token_reserve.supply_apr as f64 / 100.0);
 
     Ok(())
 }
@@ -247,9 +248,9 @@ pub fn update_user_previous_interest_earned<'info>(
 
     //Use ra_solana_math library FixedPoint for fixed point math
     //User New Balance = Old Balance * Token Reserve Earned Interest Index / User Earned Interest Index
-    let token_reserve_supply_index_fp = FixedPoint::from_int(token_reserve.supply_interest_change_index as u64);
-    let user_supply_index_fp = FixedPoint::from_int(lending_user_tab_account.supply_interest_change_index as u64);
-    let old_user_deposited_amount_fp = FixedPoint::from_int(lending_user_tab_account.deposited_amount as u64);
+    let token_reserve_supply_index_fp = FixedPoint::from_scaled_u128(token_reserve.supply_interest_change_index);
+    let user_supply_index_fp = FixedPoint::from_scaled_u128(lending_user_tab_account.supply_interest_change_index);
+    let old_user_deposited_amount_fp = FixedPoint::from_int(lending_user_tab_account.deposited_amount);
     //let round_up_at_point_5 = FixedPoint::from_ratio(1, 2)?;//Add 0.5 before floor() or to_128() when rounding
 
     //Perform multiplication before division to help keep more precision
@@ -358,9 +359,9 @@ pub fn update_user_previous_interest_accrued<'info>(
 
     //Use ra_solana_math library FixedPoint for fixed point math
     //User New Debt = Old Debt * Token Reserve Accrued Interest Index / User Accrued Interest Index
-    let token_reserve_borrow_index_fp = FixedPoint::from_int(token_reserve.borrow_interest_change_index as u64);
-    let user_borrow_index_fp = FixedPoint::from_int(lending_user_tab_account.borrow_interest_change_index as u64);
-    let old_user_borrowed_amount_fp = FixedPoint::from_int(lending_user_tab_account.borrowed_amount as u64);
+    let token_reserve_borrow_index_fp = FixedPoint::from_scaled_u128(token_reserve.borrow_interest_change_index);
+    let user_borrow_index_fp = FixedPoint::from_scaled_u128(lending_user_tab_account.borrow_interest_change_index);
+    let old_user_borrowed_amount_fp = FixedPoint::from_int(lending_user_tab_account.borrowed_amount);
 
     //Perform multiplication before division to help keep more precision
     let old_user_debt_mul_token_reserve_index_fp = old_user_borrowed_amount_fp.mul(&token_reserve_borrow_index_fp).map_err(|_| anchor_lang::prelude::ProgramError::ArithmeticOverflow)?;
@@ -404,10 +405,11 @@ pub fn refund_oracle_temp_account_fees(temp_price_account_info: &AccountInfo, or
         .unwrap();
     **temp_price_account_info.lamports.borrow_mut() = 0;
 
+    //Zero out the data
     let mut temp_data = temp_price_account_info.data.borrow_mut();
     temp_data.fill(0);
 
-    //Zero out the data and reassign to System Program (Standard Solana cleanup)
+    //Reassign to System Program (Standard Solana cleanup)
     temp_price_account_info.assign(&system_program::ID);
 }
 

@@ -100,8 +100,8 @@ pub enum LendingError
     MissingSubMarketLookUpTable,
     #[msg("The Sub Market fee on interest earned rate can't be greater than 100%")]
     InvalidSubMarketFeeRate,
-    #[msg("The base borrow apy can't be greater than 44% when fixed, 5% otherwise")]
-    InvalidBaseBorrowAPY,
+    #[msg("The base borrow apr can't be greater than 44% when fixed, 5% otherwise")]
+    InvalidBaseBorrowAPR,
     #[msg("The solvency insurance fee on interest earned rate can't be greater than 4%")]
     InvalidSolvencyInsuranceFeeRate,
     #[msg("You must include a Look Up Table Address when a user initializes their Lending User Account")]
@@ -160,6 +160,6 @@ pub enum LendingError
     NotInsolvent,
     #[msg("Duplicate SubMarket Detected")]
     DuplicateSubMarket,
-    #[msg("Each Lending User Account can have no more than 5 Tab Accounts. Please make new account")]
+    #[msg("You have reached the max number of Tab Accounts. Please make a new account")]
     TooManyTabAccounts
 }
