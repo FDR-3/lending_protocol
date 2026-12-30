@@ -771,6 +771,8 @@ pub mod lending_protocol
         sub_market_owner_address.key(),
         sub_market_index);
 
+        lending_user_account.last_health_update_clock_slot = 0; //Resetting this to 0 so that the next borrow or withdraw will require a refresh_user_health_chunk call to ensure the user is still healthy. Otherwise user could withdraw and then borrow in the same slot.
+        
         Ok(())
     }
 
@@ -943,6 +945,8 @@ pub mod lending_protocol
         token_reserve.token_id,
         sub_market_owner_address.key(),
         sub_market_index);
+
+        lending_user_account.last_health_update_clock_slot = 0; //Resetting this to 0 so that the next borrow or withdraw will require a refresh_user_health_chunk call to ensure the user is still healthy. Otherwise user could withdraw and then borrow in the same slot.
 
         Ok(())
     }
