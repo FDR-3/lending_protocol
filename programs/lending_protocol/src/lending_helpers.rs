@@ -138,6 +138,7 @@ pub fn update_token_reserve_supply_and_borrow_interest_change_index<'info>(
             .map_err(|_| anchor_lang::prelude::ProgramError::ArithmeticOverflow)?.value.as_u128();
 
         msg!("Updated Token Reserve Interest Change Indexes");
+        msg!("Token Id: {}", token_reserve.token_id);
         msg!("Supply: {}", token_reserve.supply_interest_change_index);
         msg!("Borrow: {}", token_reserve.borrow_interest_change_index);
     }

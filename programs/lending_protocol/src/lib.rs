@@ -568,6 +568,8 @@ pub mod lending_protocol
         sub_market_owner_address.key(),
         sub_market_index);
 
+        msg!("Deposit Amount: {}", amount);
+
         Ok(())
     }
 
@@ -771,6 +773,8 @@ pub mod lending_protocol
         sub_market_owner_address.key(),
         sub_market_index);
 
+        msg!("Withdraw Amount: {}", withdraw_amount);
+
         lending_user_account.last_health_update_clock_slot = 0; //Resetting this to 0 so that the next borrow or withdraw will require a refresh_user_health_chunk call to ensure the user is still healthy. Otherwise user could withdraw and then borrow in the same transaction.
         
         Ok(())
@@ -946,6 +950,8 @@ pub mod lending_protocol
         sub_market_owner_address.key(),
         sub_market_index);
 
+        msg!("Borrow Amount: {}", borrow_amount);
+
         lending_user_account.last_health_update_clock_slot = 0; //Resetting this to 0 so that the next borrow or withdraw will require a refresh_user_health_chunk call to ensure the user is still healthy. Otherwise user could withdraw and then borrow in the same transaction.
 
         Ok(())
@@ -1082,6 +1088,8 @@ pub mod lending_protocol
         token_reserve.token_id,
         sub_market_owner_address.key(),
         sub_market_index);
+
+        msg!("Repay Amount: {}", repayment_amount);
         
         Ok(())
     }
@@ -1584,6 +1592,9 @@ pub mod lending_protocol
         liquidation_sub_market_owner_address.key(),
         liquidation_sub_market_index);
 
+        msg!("Repay Amount: {}", repayment_amount);
+        msg!("Liquidation Amount: {}", liquidation_amount);
+
         //Resetting this to 0 so that the liquidati can't be liquidated again in the same transaction unless their health is refreshed again.
         liquidati_lending_account.last_health_update_clock_slot = 0;
 
@@ -2057,6 +2068,9 @@ pub mod lending_protocol
         liquidation_sub_market_owner_address.key(),
         liquidation_sub_market_index);
 
+        msg!("Repay Amount: {}", repayment_amount);
+        msg!("Liquidation Amount: {}", liquidation_amount);
+
         //Resetting this to 0 so that the liquidati can't be liquidated again in the same transaction unless their health is refreshed again.
         liquidati_lending_account.last_health_update_clock_slot = 0;
 
@@ -2439,6 +2453,9 @@ pub mod lending_protocol
         sub_market_owner_address.key(),
         sub_market_index);
 
+        msg!("Repay Amount: {}", repayment_amount);
+        msg!("Liquidation Amount: {}", liquidation_amount);
+
         //Resetting this to 0 so that the liquidati can't be liquidated again in the same transaction unless their health is refreshed again.
         liquidati_lending_account.last_health_update_clock_slot = 0;
 
@@ -2615,6 +2632,9 @@ pub mod lending_protocol
             ctx.accounts.signer.key(),
             user_account_owner_address.key(),
             user_account_index);
+
+            msg!("Total Deposit Value: {}", lending_user_account.total_deposited_usd_value);
+            msg!("Total Borrow Value: {}", lending_user_account.total_borrowed_usd_value);
         }
 
         if close_price_account
@@ -2783,8 +2803,6 @@ pub mod lending_protocol
         lending_user_monthly_statement_account.last_lending_activity_type = Activity::CollectSubMarketFees as u8;
         lending_user_monthly_statement_account.last_lending_activity_time_stamp = token_reserve.last_lending_activity_time_stamp;
 
-        sub_market.uncollected_sub_market_fees_amount = 0;
-
         msg!("{} Collected SubMarket Fees at Token ID: {}, SubMarketOwner: {}, SubMarketIndex: {}",
         ctx.accounts.signer.key(),
         token_reserve.token_id,
@@ -2792,6 +2810,10 @@ pub mod lending_protocol
         sub_market_index);
 
         msg!("FeeCollectorAccountIndex: {}", user_account_index);
+
+        msg!("Collected Amount: {}", sub_market.uncollected_sub_market_fees_amount);
+
+        sub_market.uncollected_sub_market_fees_amount = 0;
 
         Ok(())
     }
@@ -2965,8 +2987,6 @@ pub mod lending_protocol
         destination_lending_user_monthly_statement_account.last_lending_activity_type = Activity::Deposit as u8;
         destination_lending_user_monthly_statement_account.last_lending_activity_time_stamp = token_reserve.last_lending_activity_time_stamp;
 
-        initial_sub_market.uncollected_sub_market_fees_amount = 0;
-
         msg!("{} Collected SubMarket Fees at Token ID: {}, SubMarketOwner: {}, SubMarketIndex: {}",
         ctx.accounts.signer.key(),
         token_reserve.token_id,
@@ -2976,6 +2996,10 @@ pub mod lending_protocol
         msg!("FeeCollectorAccountIndex: {}", user_account_index);
 
         msg!("Fees Moved to DestinationSubMarketOwner: {}, DestinationSubMarketIndex: {}", destination_sub_market_owner_address.key(), destination_sub_market_index);
+
+        msg!("Collected Amount: {}", initial_sub_market.uncollected_sub_market_fees_amount);
+
+        initial_sub_market.uncollected_sub_market_fees_amount = 0;
 
         Ok(())
     }
@@ -3085,8 +3109,6 @@ pub mod lending_protocol
         //No interest change calculated since the solvency fees are sent to the Solvency Wallet outside the protocol, so not using the time stamp on the Token Reserve
         lending_user_monthly_statement_account.last_lending_activity_time_stamp = time_stamp;
 
-        token_reserve.uncollected_solvency_insurance_fees_amount = 0;
-
         //Stat Listener
         lending_stats.fee_collections += 1;
 
@@ -3097,6 +3119,10 @@ pub mod lending_protocol
         sub_market_index);
 
         msg!("FeeCollectorAccountIndex: {}", user_account_index);
+
+        msg!("Collected Amount: {}", token_reserve.uncollected_solvency_insurance_fees_amount);
+
+        token_reserve.uncollected_solvency_insurance_fees_amount = 0;
 
         Ok(())
     }
@@ -3223,8 +3249,6 @@ pub mod lending_protocol
         lending_user_monthly_statement_account.last_lending_activity_type = Activity::CollectLiquidationFees as u8;
         lending_user_monthly_statement_account.last_lending_activity_time_stamp = token_reserve.last_lending_activity_time_stamp;
 
-        token_reserve.uncollected_liquidation_fees_amount = 0;
-
         msg!("{} Collected Liquidation Fees at Token ID: {}, SubMarketOwner: {}, SubMarketIndex: {}",
         ctx.accounts.signer.key(),
         token_reserve.token_id,
@@ -3232,6 +3256,10 @@ pub mod lending_protocol
         sub_market_index);
 
         msg!("FeeCollectorAccountIndex: {}", user_account_index);
+
+        msg!("Collected Amount: {}", token_reserve.uncollected_liquidation_fees_amount);
+
+        token_reserve.uncollected_liquidation_fees_amount = 0;
 
         Ok(())
     }
