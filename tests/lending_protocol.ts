@@ -1613,6 +1613,70 @@ describe("lending_protocol", () =>
     assert(errorMessage.includes(errors.oraclePriceNotFoundErrorMsg))
   })
 
+  it("Verifies you can't Borrow in the same transaction as a Withdrawal without refreshing the user again", async () => 
+  {
+    var errorMessage = ""
+    
+    try
+    {
+      await closeUserPreviousTempOraclePriceDataAccount(borrowerWalletKeypair.publicKey, borrowerWalletKeypair)
+      const [updatePricesTransaction, priceRemainingAccount] = await generateOracleTransactionAndRemainingPriceAccount(solAndUSDCTestPriceDataPayload, borrowerWalletKeypair.publicKey)
+
+      //Borrowing from the USDC that the Successor deposited
+      const refreshingRemainingAccounts =
+      [
+        priceRemainingAccount,
+        solTokenReserveRemainingAccount,
+        borrowerSOLLendingUserTabRemainingAccount,
+        solSubMarketRemainingAccount,
+        borrowerSOLMonthlyStatementRemainingAccount
+      ]
+
+      const refreshUserHealthAndTokenReservesInstruction = await program.methods.refreshUserHealthChunkAndTokenReserves(testUserAccountIndex, 1, 1, false)
+      .accounts({ lendingUserOwner: borrowerWalletKeypair.publicKey, signer: borrowerWalletKeypair.publicKey })
+      .remainingAccounts(refreshingRemainingAccounts)
+      .signers([borrowerWalletKeypair])
+      .instruction()
+
+      const withdrawInstruction = await program.methods.withdrawTokens(
+          testSubMarketIndex,
+          testUserAccountIndex,
+          new anchor.BN(1),
+          false)
+        .accounts({
+          subMarketOwner: programProviderPublicKey,
+          tokenMint: solTokenMintAddress,
+          tokenProgram: TOKEN_PROGRAM_ID,
+          signer: borrowerWalletKeypair.publicKey })
+        .remainingAccounts([priceRemainingAccount, oracleAddressRemainingAccount])
+        .signers([borrowerWalletKeypair])
+        .instruction()
+
+      const borrowInstruction = await program.methods.borrowTokens(
+        testSubMarketIndex,
+        testUserAccountIndex,
+        borrowerUSDCAmount,
+        false)
+      .accounts({
+        subMarketOwner: programProviderPublicKey,
+        tokenMint: usdcMint.publicKey,
+        tokenProgram: TOKEN_2022_PROGRAM_ID,
+        signer: borrowerWalletKeypair.publicKey })
+      .remainingAccounts([priceRemainingAccount, oracleAddressRemainingAccount])
+      .signers([borrowerWalletKeypair])
+      .instruction()
+
+      await program.provider.connection.sendRawTransaction(updatePricesTransaction.serialize(), { skipPreflight: false })
+      await sendVersionedTrasaction([refreshUserHealthAndTokenReservesInstruction, withdrawInstruction, borrowInstruction], [borrowerWalletKeypair])
+    }
+    catch(error: any)
+    {
+      errorMessage = error.transactionLogs.toString()
+    }
+
+    assert(errorMessage.includes(errors.staleTokenReserveOrLendingUserErrorMsg))
+  })
+
   it("Borrows USDC From the Token Reserve", async () => 
   {
     await closeUserPreviousTempOraclePriceDataAccount(borrowerWalletKeypair.publicKey, borrowerWalletKeypair)

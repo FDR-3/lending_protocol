@@ -40,11 +40,11 @@ const INITIAL_LIQUIDATION_TREASURER_ADDRESS: Pubkey = pubkey!("9BRgCdmwyP5wGVTvK
 const INITIAL_PRICE_ORACLE_VALIDATOR_ADDRESS: Pubkey = pubkey!("6zpT3Fr3Hw95L23AVgx2D1wFkig8kESXB62dGZHxW2tS");
 
 #[cfg(feature = "local")] 
-const INITIAL_CEO_ADDRESS: Pubkey = pubkey!("4FVD4AkuAKCUozYpQFhc1G1ML9dQ5UvyfDhkVbVFvDcn");
+const INITIAL_CEO_ADDRESS: Pubkey = pubkey!("6coG2bswPfqjbeYafb9rk256LboMJPCuKUWvzjUayUXN");
 #[cfg(feature = "local")] 
-const INITIAL_SOLVENCY_TREASURER_ADDRESS: Pubkey = pubkey!("4FVD4AkuAKCUozYpQFhc1G1ML9dQ5UvyfDhkVbVFvDcn");
+const INITIAL_SOLVENCY_TREASURER_ADDRESS: Pubkey = pubkey!("6coG2bswPfqjbeYafb9rk256LboMJPCuKUWvzjUayUXN");
 #[cfg(feature = "local")] 
-const INITIAL_LIQUIDATION_TREASURER_ADDRESS: Pubkey = pubkey!("4FVD4AkuAKCUozYpQFhc1G1ML9dQ5UvyfDhkVbVFvDcn");
+const INITIAL_LIQUIDATION_TREASURER_ADDRESS: Pubkey = pubkey!("6coG2bswPfqjbeYafb9rk256LboMJPCuKUWvzjUayUXN");
 #[cfg(feature = "local")] 
 const INITIAL_PRICE_ORACLE_VALIDATOR_ADDRESS: Pubkey = pubkey!("3jYmEG7Y8fU2696Gqukt95TSNzpkgkYHQsJpypdGW3WE");
 
@@ -771,7 +771,7 @@ pub mod lending_protocol
         sub_market_owner_address.key(),
         sub_market_index);
 
-        lending_user_account.last_health_update_clock_slot = 0; //Resetting this to 0 so that the next borrow or withdraw will require a refresh_user_health_chunk call to ensure the user is still healthy. Otherwise user could withdraw and then borrow in the same slot.
+        lending_user_account.last_health_update_clock_slot = 0; //Resetting this to 0 so that the next borrow or withdraw will require a refresh_user_health_chunk call to ensure the user is still healthy. Otherwise user could withdraw and then borrow in the same transaction.
         
         Ok(())
     }
@@ -946,7 +946,7 @@ pub mod lending_protocol
         sub_market_owner_address.key(),
         sub_market_index);
 
-        lending_user_account.last_health_update_clock_slot = 0; //Resetting this to 0 so that the next borrow or withdraw will require a refresh_user_health_chunk call to ensure the user is still healthy. Otherwise user could withdraw and then borrow in the same slot.
+        lending_user_account.last_health_update_clock_slot = 0; //Resetting this to 0 so that the next borrow or withdraw will require a refresh_user_health_chunk call to ensure the user is still healthy. Otherwise user could withdraw and then borrow in the same transaction.
 
         Ok(())
     }
@@ -1584,6 +1584,9 @@ pub mod lending_protocol
         liquidation_sub_market_owner_address.key(),
         liquidation_sub_market_index);
 
+        //Resetting this to 0 so that the liquidati can't be liquidated again in the same transaction unless their health is refreshed again.
+        liquidati_lending_account.last_health_update_clock_slot = 0;
+
         Ok(())
     }
 
@@ -2054,6 +2057,9 @@ pub mod lending_protocol
         liquidation_sub_market_owner_address.key(),
         liquidation_sub_market_index);
 
+        //Resetting this to 0 so that the liquidati can't be liquidated again in the same transaction unless their health is refreshed again.
+        liquidati_lending_account.last_health_update_clock_slot = 0;
+
         Ok(())
     }
 
@@ -2432,6 +2438,9 @@ pub mod lending_protocol
         token_reserve.token_id,
         sub_market_owner_address.key(),
         sub_market_index);
+
+        //Resetting this to 0 so that the liquidati can't be liquidated again in the same transaction unless their health is refreshed again.
+        liquidati_lending_account.last_health_update_clock_slot = 0;
 
         Ok(())
     }
