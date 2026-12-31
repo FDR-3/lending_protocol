@@ -12,7 +12,7 @@ const LENDING_USER_ACCOUNT_EXTRA_SIZE: usize = 4;
 pub struct InitializeLendingProtocol<'info> 
 {
     ///CHECK: This is the new address of the Lending Protocol Look Up Table Account
-    pub look_up_table_address: UncheckedAccount<'info>,
+    //pub look_up_table_address: UncheckedAccount<'info>,
 
     #[account(
         init, 
@@ -321,13 +321,13 @@ pub struct CreateSubMarket<'info>
         space = size_of::<Structs::SubMarket>() + 8)]
     pub sub_market: Account<'info, Structs::SubMarket>,
 
-    #[account(
+    /*#[account(
         init_if_needed,
         payer = signer,
         seeds = [b"subMarketOwnerLookUpTable".as_ref(), signer.key().as_ref()], 
         bump, 
         space = size_of::<Structs::SubMarketOwnerLookUpTable>() + 8)]
-    pub sub_market_owner_look_up_table: Account<'info, Structs::SubMarketOwnerLookUpTable>,
+    pub sub_market_owner_look_up_table: Account<'info, Structs::SubMarketOwnerLookUpTable>,*/
 
     //The Token Reserve must exist to create a SubMarket. Only the ceo can create a Token Reserve.
     #[account(

@@ -54,8 +54,8 @@ pub struct LendingProtocol
 {
     pub current_statement_month: u8,
     pub current_statement_year: u16,
-    pub max_tabs_per_lending_account: u8,
-    pub look_up_table_address: Pubkey
+    pub max_tabs_per_lending_account: u8
+    //pub look_up_table_address: Pubkey
 }
 
 #[account]
@@ -148,13 +148,13 @@ pub struct SubMarket
     pub last_lending_activity_time_stamp: u64
 }
 
-#[account]
+/*#[account]
 pub struct SubMarketOwnerLookUpTable
 {
-    pub owner: Pubkey,
+    pub owner: Pubkey
     pub look_up_table_address: Pubkey,
     pub look_up_table_added: bool
-}
+}*/
 
 #[account]
 pub struct LendingUserAccount
@@ -171,8 +171,8 @@ pub struct LendingUserAccount
     pub last_health_update_clock_slot: u64,
     pub temp_deposit_usd_value: u128,
     pub temp_borrow_usd_value: u128,
-    pub next_tab_index_to_refresh: u8,
-    pub look_up_table_address: Pubkey
+    pub next_tab_index_to_refresh: u8
+    //pub look_up_table_address: Pubkey
 }
 
 #[account]

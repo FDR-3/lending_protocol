@@ -104,8 +104,8 @@ pub enum LendingError
     InvalidBaseBorrowAPR,
     #[msg("The solvency insurance fee on interest earned rate can't be greater than 4%")]
     InvalidSolvencyInsuranceFeeRate,
-    #[msg("You must include a Look Up Table Address when a user initializes their Lending User Account")]
-    MissingLendingUserLookUpTable,
+    //#[msg("You must include a Look Up Table Address when a user initializes their Lending User Account")]
+    //MissingLendingUserLookUpTable,
     #[msg("You must provide the sub user's tab accounts ordered by user_tab_account_index")]
     IncorrectOrderOfTabAccounts,
     #[msg("Oracle price was stale")]

@@ -1,8 +1,8 @@
 {
-  "address": "LendVMybdnkGL9yX9VFJamrtCSzL3izpUoB9JDhSU6M",
+  "address": "LendoXK9AuKxiZkqG5112TQzdUuCRRVQNZXgA65gQFZ",
   "metadata": {
-    "name": "lending_protocol",
-    "version": "0.1.0",
+    "name": "m4a_lending_protocol",
+    "version": "1.1.0",
     "spec": "0.1.0",
     "description": "Created with Anchor"
   },
@@ -1047,12 +1047,6 @@
           "type": {
             "option": "string"
           }
-        },
-        {
-          "name": "look_up_table_address",
-          "type": {
-            "option": "pubkey"
-          }
         }
       ]
     },
@@ -1495,12 +1489,6 @@
           "type": {
             "option": "string"
           }
-        },
-        {
-          "name": "look_up_table_address",
-          "type": {
-            "option": "pubkey"
-          }
         }
       ]
     },
@@ -1827,12 +1815,6 @@
           "name": "account_name",
           "type": {
             "option": "string"
-          }
-        },
-        {
-          "name": "look_up_table_address",
-          "type": {
-            "option": "pubkey"
           }
         }
       ]
@@ -2329,12 +2311,6 @@
           "type": {
             "option": "string"
           }
-        },
-        {
-          "name": "look_up_table_address",
-          "type": {
-            "option": "pubkey"
-          }
         }
       ]
     },
@@ -2703,48 +2679,6 @@
           }
         },
         {
-          "name": "sub_market_owner_look_up_table",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  115,
-                  117,
-                  98,
-                  77,
-                  97,
-                  114,
-                  107,
-                  101,
-                  116,
-                  79,
-                  119,
-                  110,
-                  101,
-                  114,
-                  76,
-                  111,
-                  111,
-                  107,
-                  85,
-                  112,
-                  84,
-                  97,
-                  98,
-                  108,
-                  101
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "signer"
-              }
-            ]
-          }
-        },
-        {
           "name": "token_reserve",
           "pda": {
             "seeds": [
@@ -2790,12 +2724,6 @@
         {
           "name": "fee_on_interest_earned_rate",
           "type": "u16"
-        },
-        {
-          "name": "look_up_table_address",
-          "type": {
-            "option": "pubkey"
-          }
         }
       ]
     },
@@ -3349,12 +3277,6 @@
           "type": {
             "option": "string"
           }
-        },
-        {
-          "name": "look_up_table_address",
-          "type": {
-            "option": "pubkey"
-          }
         }
       ]
     },
@@ -3575,9 +3497,6 @@
         125
       ],
       "accounts": [
-        {
-          "name": "look_up_table_address"
-        },
         {
           "name": "lending_protocol",
           "writable": true,
@@ -4441,12 +4360,6 @@
           "type": {
             "option": "string"
           }
-        },
-        {
-          "name": "look_up_table_address",
-          "type": {
-            "option": "pubkey"
-          }
         }
       ]
     },
@@ -4928,12 +4841,6 @@
           "name": "account_name",
           "type": {
             "option": "string"
-          }
-        },
-        {
-          "name": "look_up_table_address",
-          "type": {
-            "option": "pubkey"
           }
         }
       ]
@@ -5549,12 +5456,6 @@
           "name": "account_name",
           "type": {
             "option": "string"
-          }
-        },
-        {
-          "name": "look_up_table_address",
-          "type": {
-            "option": "pubkey"
           }
         }
       ]
@@ -7399,19 +7300,6 @@
       ]
     },
     {
-      "name": "SubMarketOwnerLookUpTable",
-      "discriminator": [
-        29,
-        245,
-        213,
-        117,
-        32,
-        15,
-        98,
-        162
-      ]
-    },
-    {
       "name": "SubMarketStats",
       "discriminator": [
         214,
@@ -7522,148 +7410,143 @@
     },
     {
       "code": 6011,
-      "name": "MissingLendingUserLookUpTable",
-      "msg": "You must include a Look Up Table Address when a user initializes their Lending User Account"
-    },
-    {
-      "code": 6012,
       "name": "IncorrectOrderOfTabAccounts",
       "msg": "You must provide the sub user's tab accounts ordered by user_tab_account_index"
     },
     {
-      "code": 6013,
+      "code": 6012,
       "name": "OracleDataStale",
       "msg": "Oracle price was stale"
     },
     {
-      "code": 6014,
+      "code": 6013,
       "name": "OraclePriceNotFound",
       "msg": "Oracle price not found"
     },
     {
-      "code": 6015,
+      "code": 6014,
       "name": "UnexpectedLendingStatsAccount",
       "msg": "Unexpected Lending Stats PDA detected"
     },
     {
-      "code": 6016,
+      "code": 6015,
       "name": "UnexpectedTokenReserveAccount",
       "msg": "Unexpected Token Reserve Account PDA detected"
     },
     {
-      "code": 6017,
+      "code": 6016,
       "name": "UnexpectedSubMarketAccount",
       "msg": "Unexpected SubMarket Account PDA detected"
     },
     {
-      "code": 6018,
+      "code": 6017,
       "name": "UnexpectedLendingUserAccount",
       "msg": "Unexpected Lending User Account PDA detected"
     },
     {
-      "code": 6019,
+      "code": 6018,
       "name": "UnexpectedTabAccount",
       "msg": "Unexpected Tab Account PDA detected"
     },
     {
-      "code": 6020,
+      "code": 6019,
       "name": "UnexpectedMonthlyStatementAccount",
       "msg": "Unexpected Monthly Statement Account PDA detected"
     },
     {
-      "code": 6021,
+      "code": 6020,
       "name": "UnexpectedOraclePriceValidatorAccount",
       "msg": "Unexpected Oracle Price Validator PDA detected"
     },
     {
-      "code": 6022,
+      "code": 6021,
       "name": "UnexpectedOraclePriceDataAccount",
       "msg": "Unexpected Oracle Price Data PDA detected"
     },
     {
-      "code": 6023,
+      "code": 6022,
       "name": "InvalidTokenAccount",
       "msg": "Invalid Token Account"
     },
     {
-      "code": 6024,
+      "code": 6023,
       "name": "InvalidTokenAccountMint",
       "msg": "Invalid Token Account Mint"
     },
     {
-      "code": 6025,
+      "code": 6024,
       "name": "InvalidTokenAccountOwner",
       "msg": "Invalid Token Account Owner"
     },
     {
-      "code": 6026,
+      "code": 6025,
       "name": "LendingUserAccountNameTooLong",
       "msg": "Lending User Account name can't be longer than 25 characters"
     },
     {
-      "code": 6027,
+      "code": 6026,
       "name": "GlobalLimitExceeded",
       "msg": "You can't deposit more than the global limit"
     },
     {
-      "code": 6028,
+      "code": 6027,
       "name": "InsufficientFunds",
       "msg": "You can't withdraw more funds than you've deposited"
     },
     {
-      "code": 6029,
+      "code": 6028,
       "name": "InsufficientLiquidity",
       "msg": "Not enough liquidity in the Token Reserve for this withdraw or borrow"
     },
     {
-      "code": 6030,
+      "code": 6029,
       "name": "TooManyFunds",
       "msg": "You can't pay back more funds than you've borrowed"
     },
     {
-      "code": 6031,
+      "code": 6030,
       "name": "MissingTokenReserveAccountForRefresh",
       "msg": "Expected Token Reserve missing for user refresh"
     },
     {
-      "code": 6032,
+      "code": 6031,
       "name": "StaleTokenReserveOrLendingUser",
       "msg": "Token Reserve or lending user health data was stale"
     },
     {
-      "code": 6033,
+      "code": 6032,
       "name": "GriefingRepayment",
       "msg": "You must repay atleast 10% of the borrow position if the account is in an unhealthy state. This prevents 'griefing'"
     },
     {
-      "code": 6034,
+      "code": 6033,
       "name": "LiquidationExposure",
       "msg": "You can't withdraw or borrow an amount that would cause your borrow liabilities to exceed 70% of deposited collateral"
     },
     {
-      "code": 6035,
+      "code": 6034,
       "name": "NotLiquidatable",
       "msg": "You can't liquidate an account whose borrow liabilities aren't 80% or more of their deposited collateral"
     },
     {
-      "code": 6036,
+      "code": 6035,
       "name": "OverLiquidation",
       "msg": "You can't repay more than 50% of a liquidati's debt position"
     },
     {
-      "code": 6037,
+      "code": 6036,
       "name": "NotInsolvent",
       "msg": "You can't zero out an account whose borrow liabilities aren't 100% or more of their deposited collateral"
     },
     {
-      "code": 6038,
+      "code": 6037,
       "name": "DuplicateSubMarket",
       "msg": "Duplicate SubMarket Detected"
     },
     {
-      "code": 6039,
+      "code": 6038,
       "name": "TooManyTabAccounts",
-      "msg": "Each Lending User Account can have no more than 5 Tab Accounts. Please make new account"
+      "msg": "You have reached the max number of Tab Accounts. Please make a new account"
     }
   ],
   "types": [
@@ -7683,10 +7566,6 @@
           {
             "name": "max_tabs_per_lending_account",
             "type": "u8"
-          },
-          {
-            "name": "look_up_table_address",
-            "type": "pubkey"
           }
         ]
       }
@@ -7799,10 +7678,6 @@
           {
             "name": "next_tab_index_to_refresh",
             "type": "u8"
-          },
-          {
-            "name": "look_up_table_address",
-            "type": "pubkey"
           }
         ]
       }
@@ -8169,26 +8044,6 @@
           {
             "name": "last_lending_activity_time_stamp",
             "type": "u64"
-          }
-        ]
-      }
-    },
-    {
-      "name": "SubMarketOwnerLookUpTable",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "owner",
-            "type": "pubkey"
-          },
-          {
-            "name": "look_up_table_address",
-            "type": "pubkey"
-          },
-          {
-            "name": "look_up_table_added",
-            "type": "bool"
           }
         ]
       }

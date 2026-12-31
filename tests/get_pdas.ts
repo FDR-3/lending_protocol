@@ -1,13 +1,12 @@
-import * as anchor from "@coral-xyz/anchor"
-import { PublicKey } from '@solana/web3.js'
-import idl from "../target/idl/lending_protocol.json";
+import * as anchor from "@anchor-lang/core"
+import idl from "../target/idl/m4a_lending_protocol.json";
 
-const programId = new PublicKey(idl.address);
+const programId = new anchor.web3.PublicKey(idl.address);
 
 
 export function getLendingProtocolPDA()
 {
-  const [lendingProtocolCEOPDA] = PublicKey.findProgramAddressSync
+  const [lendingProtocolCEOPDA] = anchor.web3.PublicKey.findProgramAddressSync
   (
     [
       new TextEncoder().encode("lendingProtocol")
@@ -19,7 +18,7 @@ export function getLendingProtocolPDA()
 
 export function getLendingStatsPDA()
 {
-  const [lendingStatsPDA] = PublicKey.findProgramAddressSync
+  const [lendingStatsPDA] = anchor.web3.PublicKey.findProgramAddressSync
   (
     [
       new TextEncoder().encode("lendingStats")
@@ -31,7 +30,7 @@ export function getLendingStatsPDA()
 
 export function getLendingUserStatsPDA()
 {
-  const [lendingUserStatsPDA] = PublicKey.findProgramAddressSync
+  const [lendingUserStatsPDA] = anchor.web3.PublicKey.findProgramAddressSync
   (
     [
       new TextEncoder().encode("lendingUserStats")
@@ -43,7 +42,7 @@ export function getLendingUserStatsPDA()
 
 export function getTokenReserveStatsPDA()
 {
-  const [tokenReserveStatsPDA] = PublicKey.findProgramAddressSync
+  const [tokenReserveStatsPDA] = anchor.web3.PublicKey.findProgramAddressSync
   (
     [
       new TextEncoder().encode("tokenReserveStats")
@@ -55,7 +54,7 @@ export function getTokenReserveStatsPDA()
 
 export function getSubMarketStatsPDA()
 {
-  const [subMarketPDA] = PublicKey.findProgramAddressSync
+  const [subMarketPDA] = anchor.web3.PublicKey.findProgramAddressSync
   (
     [
       new TextEncoder().encode("subMarketStats")
@@ -67,7 +66,7 @@ export function getSubMarketStatsPDA()
 
 export function getLendingProtocolCEOPDA()
 {
-  const [lendingProtocolCEOPDA] = PublicKey.findProgramAddressSync
+  const [lendingProtocolCEOPDA] = anchor.web3.PublicKey.findProgramAddressSync
   (
     [
       new TextEncoder().encode("lendingProtocolCEO")
@@ -79,7 +78,7 @@ export function getLendingProtocolCEOPDA()
 
 export function getSolvencyTreasurerPDA()
 {
-  const [solvencyTreasurerPDA] = PublicKey.findProgramAddressSync
+  const [solvencyTreasurerPDA] = anchor.web3.PublicKey.findProgramAddressSync
   (
     [
       new TextEncoder().encode("solvencyTreasurer")
@@ -91,7 +90,7 @@ export function getSolvencyTreasurerPDA()
 
 export function getLiquidationTreasurerPDA()
 {
-  const [liquidationTreasurerPDA] = PublicKey.findProgramAddressSync
+  const [liquidationTreasurerPDA] = anchor.web3.PublicKey.findProgramAddressSync
   (
     [
       new TextEncoder().encode("liquidationTreasurer")
@@ -103,7 +102,7 @@ export function getLiquidationTreasurerPDA()
 
 export function getOraclePriceValidatorPDA()
 {
-  const [oraclePriceValidatorPDA] = PublicKey.findProgramAddressSync
+  const [oraclePriceValidatorPDA] = anchor.web3.PublicKey.findProgramAddressSync
   (
     [
       new TextEncoder().encode("oraclePriceValidator")
@@ -113,9 +112,9 @@ export function getOraclePriceValidatorPDA()
   return oraclePriceValidatorPDA
 }
 
-export function getPriceAccountPDA(lendingUserAddress: PublicKey)
+export function getPriceAccountPDA(lendingUserAddress: anchor.web3.PublicKey)
 {
-  const [oraclePriceAccountPDA] = PublicKey.findProgramAddressSync
+  const [oraclePriceAccountPDA] = anchor.web3.PublicKey.findProgramAddressSync
   (
     [
       new TextEncoder().encode("oraclePriceData"),
@@ -126,9 +125,9 @@ export function getPriceAccountPDA(lendingUserAddress: PublicKey)
   return oraclePriceAccountPDA
 }
 
-export function getTokenReservePDA(tokenMintAddress: PublicKey)
+export function getTokenReservePDA(tokenMintAddress: anchor.web3.PublicKey)
 {
-  const [tokenReservePDA] = PublicKey.findProgramAddressSync
+  const [tokenReservePDA] = anchor.web3.PublicKey.findProgramAddressSync
   (
     [
       new TextEncoder().encode("tokenReserve"),
@@ -140,9 +139,9 @@ export function getTokenReservePDA(tokenMintAddress: PublicKey)
   return tokenReservePDA
 }
 
-export function getSubMarketPDA(tokenId: number, subMarketOwner: PublicKey, subMarketIndex: number)
+export function getSubMarketPDA(tokenId: number, subMarketOwner: anchor.web3.PublicKey, subMarketIndex: number)
 {
-  const [subMarketPDA] = PublicKey.findProgramAddressSync
+  const [subMarketPDA] = anchor.web3.PublicKey.findProgramAddressSync
   (
     [
       new TextEncoder().encode("subMarket"),
@@ -155,9 +154,9 @@ export function getSubMarketPDA(tokenId: number, subMarketOwner: PublicKey, subM
   return subMarketPDA
 }
 
-export function getLendingUserAccountPDA(lendingUserAddress: PublicKey, lendingUserAccountIndex: number)
+export function getLendingUserAccountPDA(lendingUserAddress: anchor.web3.PublicKey, lendingUserAccountIndex: number)
 {
-  const [lendingUserTabAccountPDA] = PublicKey.findProgramAddressSync
+  const [lendingUserTabAccountPDA] = anchor.web3.PublicKey.findProgramAddressSync
   (
     [
       new TextEncoder().encode("lendingUserAccount"),
@@ -170,12 +169,12 @@ export function getLendingUserAccountPDA(lendingUserAddress: PublicKey, lendingU
 }
 
 export function getLendingUserTabAccountPDA(tokenId: number,
-  subMarketOwner: PublicKey,
+  subMarketOwner: anchor.web3.PublicKey,
   subMarketIndex: number,
-  lendingUserAddress: PublicKey,
+  lendingUserAddress: anchor.web3.PublicKey,
   lendingUserAccountIndex: number)
 {
-  const [lendingUserTabAccountPDA] = PublicKey.findProgramAddressSync
+  const [lendingUserTabAccountPDA] = anchor.web3.PublicKey.findProgramAddressSync
   (
     [
       new TextEncoder().encode("lendingUserTabAccount"),
@@ -193,12 +192,12 @@ export function getLendingUserTabAccountPDA(tokenId: number,
 export function getlendingUserMonthlyStatementAccountPDA(statementMonth: number,
   statementYear: number,
   tokenId: number,
-  subMarketOwnerAddress: PublicKey,
+  subMarketOwnerAddress: anchor.web3.PublicKey,
   subMarketIndex: number,
-  lendingUserAddress: PublicKey,
+  lendingUserAddress: anchor.web3.PublicKey,
   lendingUserAccountIndex: number)
 {
-  const [lendingUserMonthlyStatementAccountPDA] = PublicKey.findProgramAddressSync
+  const [lendingUserMonthlyStatementAccountPDA] = anchor.web3.PublicKey.findProgramAddressSync
   (
     [
       new TextEncoder().encode("userMonthlyStatementAccount"),//lendingUserMonthlyStatementAccount was too long, can only be 32 characters, lol

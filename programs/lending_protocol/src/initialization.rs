@@ -8,8 +8,8 @@ pub fn initialize_lending_user_account<'info>(lending_user_account: &mut Structs
     bump: u8,
     user_account_owner: Pubkey,
     user_account_index: u8,
-    account_name: String,
-    look_up_table_address: Pubkey
+    account_name: String
+    //look_up_table_address: Pubkey
 ) -> Result<()>
 {
     //Account Name string must not be longer than 25 characters
@@ -19,11 +19,11 @@ pub fn initialize_lending_user_account<'info>(lending_user_account: &mut Structs
     lending_user_account.owner = user_account_owner;
     lending_user_account.user_account_index = user_account_index;
     lending_user_account.account_name = account_name.clone();
-    lending_user_account.look_up_table_address = look_up_table_address;
+    //lending_user_account.look_up_table_address = look_up_table_address;
     lending_user_account.lending_user_account_added = true;
 
     msg!("Created Lending User Account Named: {}", account_name);
-    msg!("Set Lending User Look Up Table Address: {}", lending_user_account.look_up_table_address);
+    //msg!("Set Lending User Look Up Table Address: {}", lending_user_account.look_up_table_address);
 
     Ok(())
 }

@@ -1,12 +1,12 @@
 [package]
-name = "lending_protocol"
-version = "0.1.0"
+name = "m4a_lending_protocol"
+version = "1.1.0"
 description = "Created with Anchor"
 edition = "2021"
 
 [lib]
 crate-type = ["cdylib", "lib"]
-name = "lending_protocol"
+name = "m4a_lending_protocol"
 
 [features]
 default = []
@@ -22,7 +22,7 @@ no-log-ix-name = []
 idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
 
 [dependencies]
-anchor-lang = { version = "1.1.2", features = ["init-if-needed"] }
-anchor-spl = "1.1.2"
+anchor-lang = { version = "1.2.2", features = ["init-if-needed"] }
+anchor-spl = "1.2.2"
 solana-security-txt = "1.1.1"
 ra-solana-math = "0.1.0"
