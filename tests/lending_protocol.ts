@@ -3,13 +3,10 @@ import { Program } from "@anchor-lang/core"
 import { M4aLendingProtocol } from "../target/types/m4a_lending_protocol"
 import { assert } from "chai"
 import * as fs from 'fs'
-import { //PublicKey,
-  LAMPORTS_PER_SOL,
+import { LAMPORTS_PER_SOL,
   Keypair,
   VersionedTransaction,
   TransactionMessage,
-  //AddressLookupTableProgram,
-  //AccountMeta,
   TransactionInstruction,
   PublicKey
 } from '@solana/web3.js'
@@ -56,17 +53,6 @@ describe("lending_protocol", () =>
     programProviderPublicKey = programProvider.publicKey
     programProviderPublicKeyString = programProviderPublicKey.toBase58()
   }
-  
-  var protocolLookUpTableAddress: anchor.web3.PublicKey
-  var protocolLookUpTableAccount: anchor.web3.AddressLookupTableAccount | null
-  var mainSubMarketOwnerLookUpTableAddress: anchor.web3.PublicKey
-  var mainSubMarketOwnerLookUpTableAccount: anchor.web3.AddressLookupTableAccount | null
-  var supplierLookUpTableAddress: anchor.web3.PublicKey
-  var supplierLookUpTableAccount: anchor.web3.AddressLookupTableAccount | null
-  var borrowerLookUpTableAddress: anchor.web3.PublicKey
-  var borrowerLookUpTableAccount: anchor.web3.AddressLookupTableAccount | null
-  var liquidatorLookUpTableAddress: anchor.web3.PublicKey
-  var liquidatorLookUpTableAccount: anchor.web3.AddressLookupTableAccount | null
 
   var borrowerLendingUserRemainingAccount: { pubkey: anchor.web3.PublicKey; isSigner: boolean; isWritable: boolean }
   var oraclePriceValidatorRemainingAccount: { pubkey: anchor.web3.PublicKey; isSigner: boolean; isWritable: boolean }
@@ -270,10 +256,7 @@ describe("lending_protocol", () =>
 
   it("Initializes Lending Protocol", async () => 
   {
-    //protocolLookUpTableAddress = await initLookUpTable()
-
     await program.methods.initializeLendingProtocol(statementMonth, statementYear)
-    //.accounts({ lookUpTableAddress: protocolLookUpTableAddress })
     .rpc()
 
     var ceoAccount = await program.account.lendingProtocolCeo.fetch(getLendingProtocolCEOPDA())
@@ -301,14 +284,6 @@ describe("lending_protocol", () =>
       isSigner: false,
       isWritable: true
     }
-
-    //Add Lending Protocol and Lending Stats to Address Lookup Table
-    /*await addAddressToLookUpTable(protocolLookUpTableAddress,
-      [lendingProtocolPDA, lendingStatsPDA, oraclePriceValidatorPDA],
-      "Lending Protocol, Lending Stats, And Oracle Price Validator")
-
-    //Get latest lookup table
-    protocolLookUpTableAccount = (await program.provider.connection.getAddressLookupTable(protocolLookUpTableAddress)).value*/
   })
 
   it("Verifies That Only the CEO Can Pass On Account", async () => 
@@ -628,12 +603,6 @@ describe("lending_protocol", () =>
       isSigner: false,
       isWritable: true
     }
-
-    //Add Token Reserve to Address Lookup Table
-    /*await addAddressToLookUpTable(protocolLookUpTableAddress, solTokenReservePDA, "SOL Token Reserve")
-
-    //Get latest lookup table
-    protocolLookUpTableAccount = (await program.provider.connection.getAddressLookupTable(protocolLookUpTableAddress)).value*/
   })
 
   it("Verifies That a SubMarket Can't be Created With a Fee on Interest Rate Higher than 100%", async () => 
@@ -672,28 +641,8 @@ describe("lending_protocol", () =>
     assert(errorMessage == errors.outOfRangeError)
   })
 
-  /*it("Verifies That a Look Up Table Address is Required when a Sub Market Owner Creates Their First Sub Market", async () => 
-  {
-    var errorMessage = ""
-
-    try
-    {
-      await program.methods.createSubMarket(testSubMarketIndex, subMarketFeeRate8Percent)
-      .accounts({ tokenMintAddress: solTokenMintAddress, feeCollectorAddress: programProviderPublicKey })
-      .rpc()
-    }
-    catch(error: any)
-    {
-      errorMessage = error.error.errorMessage
-    }
-
-    assert(errorMessage == errors.subMarketOwnerLookUpTableMissingErrorMsg)
-  })*/
-
   it("Creates a wSOL SubMarket", async () => 
   {
-    //mainSubMarketOwnerLookUpTableAddress = await initLookUpTable()
-    
     await program.methods.createSubMarket(testSubMarketIndex, subMarketFeeRate8Percent)
     .accounts({ tokenMintAddress: solTokenMintAddress, feeCollectorAddress: programProviderPublicKey })
     .rpc()
@@ -714,12 +663,6 @@ describe("lending_protocol", () =>
       isSigner: false,
       isWritable: true
     }
-
-    //Add SubMarket to Address Lookup Table
-    /*await addAddressToLookUpTable(mainSubMarketOwnerLookUpTableAddress, solSubMarketPDA, "SOL SubMarket")
-
-    //Get latest lookup table
-    mainSubMarketOwnerLookUpTableAccount = (await program.provider.connection.getAddressLookupTable(mainSubMarketOwnerLookUpTableAddress)).value*/
   })
 
   it("Edits a wSOL SubMarket", async () => 
@@ -813,8 +756,6 @@ describe("lending_protocol", () =>
 
   it("Deposits wSOL Into the Token Reserve", async () => 
   {
-    //supplierLookUpTableAddress = await initLookUpTable()
-
     await program.methods.depositTokens(testSubMarketIndex, testUserAccountIndex, twoSol, accountName)
     .accounts({
         tokenMint: solTokenMintAddress,
@@ -892,17 +833,6 @@ describe("lending_protocol", () =>
       isSigner: false,
       isWritable: true
     }
-
-    //Add Lending User Tab and Monthly Statment Accounts to Address Lookup Table
-    /*await addAddressToLookUpTable
-    (
-      supplierLookUpTableAddress,
-      [supplierLendingUserAccountPDA, successorSOLLendingUserTabAccountPDA, supplierSOLMonthlyStatementPDA],
-      "Lending User Tab and Monthly Statement"
-    )
-
-    //Get latest lookup table
-    supplierLookUpTableAccount = (await program.provider.connection.getAddressLookupTable(supplierLookUpTableAddress)).value*/
   })
 
   it("Verifies a User Can't Have an Account Name Longer Than 25 Characters", async () => 
@@ -1078,12 +1008,6 @@ describe("lending_protocol", () =>
       isSigner: false,
       isWritable: true
     }
-
-    //Add Token Reserve to Address Lookup Table
-    /*await addAddressToLookUpTable(protocolLookUpTableAddress, usdcTokenReservePDA, "USDC Token Reserve")
-
-    //Get latest lookup table
-    protocolLookUpTableAccount = (await program.provider.connection.getAddressLookupTable(protocolLookUpTableAddress)).value*/
   })
 
   it("Creates a USDC SubMarket", async () => 
@@ -1107,12 +1031,6 @@ describe("lending_protocol", () =>
       isSigner: false,
       isWritable: true
     }
-
-    //Add SubMarket to Address Lookup Table
-    /*await addAddressToLookUpTable(mainSubMarketOwnerLookUpTableAddress, usdcSubMarketPDA, "USDC SubMarket")
-
-    //Get latest lookup table
-    mainSubMarketOwnerLookUpTableAccount = (await program.provider.connection.getAddressLookupTable(mainSubMarketOwnerLookUpTableAddress)).value*/
   })
 
   it("Deposits USDC Into the Token Reserve", async () => 
@@ -1209,18 +1127,10 @@ describe("lending_protocol", () =>
       isSigner: false,
       isWritable: true
     }
-
-    //Add Lending User Tab and Monthly Statment Accounts to Address Lookup Table
-    /*await addAddressToLookUpTable(supplierLookUpTableAddress, [usdcLendingUserTabAccountPDA, supplierUSDCMonthlyStatementPDA], "Lending User Tab and Monthly Statement")
-
-    //Get latest lookup table
-    supplierLookUpTableAccount = (await program.provider.connection.getAddressLookupTable(supplierLookUpTableAddress)).value*/
   })
 
   it("Deposits 1 SOL as Collateral", async () => 
   {
-    //borrowerLookUpTableAddress = await initLookUpTable()
-
     //Depositing 1 Sol as Collateral
     await program.methods.depositTokens(testSubMarketIndex, testUserAccountIndex, oneSol, accountName)
     .accounts({
@@ -1310,23 +1220,6 @@ describe("lending_protocol", () =>
       isSigner: false,
       isWritable: true
     }
- 
-    //Add Lending User Tab and Monthly Statment Accounts to Address Lookup Table
-    /*await addAddressToLookUpTable
-    (
-      borrowerLookUpTableAddress,
-      [
-        borrowerLendingUserAccountPDA,
-        borrowerSOLLendingUserTabAccountPDA,
-        borrowerUSDCLendingUserTabAccountPDA,
-        borrowerSOLMonthlyStatementPDA,
-        borrowerUSDCMonthlyStatementPDA
-      ],
-      "Lending User Tab and Monthly Statement"
-      )
-
-    //Get latest lookup table
-    borrowerLookUpTableAccount = (await program.provider.connection.getAddressLookupTable(borrowerLookUpTableAddress)).value*/
   })
 
   it("Verifies only the Oracle Price Validator can set prices", async () => 
@@ -2432,7 +2325,6 @@ describe("lending_protocol", () =>
       oracleAddressRemainingAccount
     ]
 
-    //liquidatorLookUpTableAddress = await initLookUpTable()
     const liquidateInstruction = await program.methods.liquidateAccount(
       testSubMarketIndex,
       testSubMarketIndex,
@@ -2566,17 +2458,6 @@ describe("lending_protocol", () =>
     console.log("Liquidator SnapShot Deposit Balance Amount After Liquidation", Number(liquidatorLiquidationMonthlyStatementAccount.snapShotBalanceAmount) / Math.pow(10, liquidationTokenReserve.tokenDecimalAmount), "SOL", "\n")
     assert(liquidatorLiquidationMonthlyStatementAccount.monthlyLiquidatorAmount.eq(liquidatorLiquidationLendingUserTabAccount.liquidatorAmount))
     assert(liquidatorLiquidationMonthlyStatementAccount.snapShotBalanceAmount.eq(liquidatorLiquidationLendingUserTabAccount.liquidatorAmount))
-
-    //Add Lending User Tab and Monthly Statment Accounts to Address Lookup Table
-    /*await addAddressToLookUpTable
-    (
-      liquidatorLookUpTableAddress,
-      [liquidatorLiquidationLendingUserTabPDA, liquidatorLiquidationMonthlyStatementPDA],
-      "Liquidator Lending User Tab and Monthly Statement"
-    )
-
-    //Get latest lookup table
-    liquidatorLookUpTableAccount = (await program.provider.connection.getAddressLookupTable(liquidatorLookUpTableAddress)).value*/
   })
  
   it("Refreshes Token Reserves and Supplier's/Borrower's Health Status", async () => 
@@ -3242,14 +3123,6 @@ describe("lending_protocol", () =>
       isSigner: false,
       isWritable: true
     }
-
-    //Add Token Reserves to Address Lookup Table
-    /*await addAddressToLookUpTable(protocolLookUpTableAddress, daiTokenReservePDA, "DAI Token Reserve")
-    await addAddressToLookUpTable(protocolLookUpTableAddress, wethTokenReservePDA, "WEth Token Reserve")
-    await addAddressToLookUpTable(protocolLookUpTableAddress, wbtcTokenReservePDA, "WBtc Token Reserve")
-
-    //Get latest lookup table
-    protocolLookUpTableAccount = (await program.provider.connection.getAddressLookupTable(protocolLookUpTableAddress)).value*/
   })
 
   it("Creates a DAI, WEth, and WBtc SubMarket", async () => 
@@ -3308,14 +3181,6 @@ describe("lending_protocol", () =>
       isSigner: false,
       isWritable: true
     }
-
-    //Add SubMarkets to Address Lookup Table
-    /*await addAddressToLookUpTable(mainSubMarketOwnerLookUpTableAddress, daiSubMarketPDA, "DAI SubMarket")
-    await addAddressToLookUpTable(mainSubMarketOwnerLookUpTableAddress, wethSubMarketPDA, "WEth SubMarket")
-    await addAddressToLookUpTable(mainSubMarketOwnerLookUpTableAddress, wbtcSubMarketPDA, "WBtc SubMarket")
-
-    //Get latest lookup table
-    mainSubMarketOwnerLookUpTableAccount = (await program.provider.connection.getAddressLookupTable(mainSubMarketOwnerLookUpTableAddress)).value*/
   })
 
   it("Deposits SOL, USDC, DAI, WEth, BTC into Token Reserve", async () => 
@@ -3446,19 +3311,6 @@ describe("lending_protocol", () =>
       isSigner: false,
       isWritable: true
     }
-
-    //Add Lending User Tab and Monthly Statment Accounts to Address Lookup Table
-    /*await addAddressToLookUpTable(
-      supplierLookUpTableAddress,
-      [
-        successorDAILendingUserTabAccountPDA, supplierDAIMonthlyStatementPDA,
-        successorWEthLendingUserTabAccountPDA, supplierWEthMonthlyStatementPDA,
-        successorWBtcLendingUserTabAccountPDA, supplierWBtcMonthlyStatementPDA,
-      ],
-      "Lending User Tab and Monthly Statement")
-
-    //Get latest lookup table
-    supplierLookUpTableAccount = (await program.provider.connection.getAddressLookupTable(supplierLookUpTableAddress)).value*/
   })
 
   it("Withdraws DAI, WEth, and WBtc From the Token Reserve", async () => 
@@ -3665,44 +3517,6 @@ describe("lending_protocol", () =>
     }, 10000) 
   }
 
-  /*async function initLookUpTable()
-  {
-    console.log("Creating Lookup Table")
-
-    const slot = await program.provider.connection.getSlot()
-
-    const [createInstruction, lookUpTableAddress] = 
-    AddressLookupTableProgram.createLookupTable({
-      authority: programProviderPublicKey,
-      payer: programProviderPublicKey,
-      recentSlot: slot,
-    })
-
-    await programProvider.sendAndConfirm(new anchor.web3.Transaction().add(createInstruction), [])
-    await timeOutFunction(1)
-
-    return lookUpTableAddress
-  }*/
-
-  async function addAddressToLookUpTable(lookUpTableAddress: anchor.web3.PublicKey, newAddresses: anchor.web3.PublicKey | anchor.web3.PublicKey[], accountDescription: string)
-  {
-    /*console.log(`Adding ${accountDescription} Address(s) to Lookup Table`)
-
-    const addressesToAdd = Array.isArray(newAddresses) ? newAddresses : [newAddresses]
-
-    const extendInstruction = AddressLookupTableProgram.extendLookupTable(
-    {
-      payer: programProvider.wallet.publicKey,
-      authority: programProvider.wallet.publicKey,
-      lookupTable: lookUpTableAddress,
-      addresses: addressesToAdd
-    })
-
-    await programProvider.sendAndConfirm(new anchor.web3.Transaction().add(extendInstruction))
-
-    await timeOutFunction(1)*/
-  }
-
   async function generateOracleTransactionAndRemainingPriceAccount(payload: PriceDataPayload, lendingUserAdress: anchor.web3.PublicKey): Promise<[anchor.web3.Transaction, anchor.web3.AccountMeta]>
   {
     let transaction = new anchor.web3.Transaction
@@ -3741,109 +3555,7 @@ describe("lending_protocol", () =>
   {
     const { blockhash, lastValidBlockHeight } = await program.provider.connection.getLatestBlockhash()
 
-    /*var lookUpTableArray = []
-
-    if(protocolLookUpTableAccount)
-      lookUpTableArray.push(protocolLookUpTableAccount as anchor.web3.AddressLookupTableAccount)
-    if(mainSubMarketOwnerLookUpTableAccount)
-      lookUpTableArray.push(mainSubMarketOwnerLookUpTableAccount as anchor.web3.AddressLookupTableAccount)
-    if(borrowerLookUpTableAccount)
-      lookUpTableArray.push(borrowerLookUpTableAccount as anchor.web3.AddressLookupTableAccount)
-    if(supplierLookUpTableAccount)
-      lookUpTableArray.push(supplierLookUpTableAccount as anchor.web3.AddressLookupTableAccount)*/
-
-    /*const messageV0 = new TransactionMessage(
-    {
-      payerKey: programProviderPublicKey,
-      recentBlockhash: blockhash,
-      instructions: instructions
-    }).compileToV1Message(lookUpTableArray)*/
-
     const v3Instructions = instructions.map(
-    (ix) =>
-      new TransactionInstruction({
-        programId: new PublicKey(ix.programId.toBytes()),
-        keys: ix.keys.map((k) => ({
-          pubkey: new PublicKey(k.pubkey.toBytes()),
-          isSigner: k.isSigner,
-          isWritable: k.isWritable,
-        })),
-        data: ix.data,
-      })
-    )
-
-  //Compile v1 message using @solana/web3.js v3 (no lookup tables needed)
-  const messageV1 = new TransactionMessage({
-    payerKey: new PublicKey(signerKeypair[0].publicKey.toBytes()),
-    //payerKey: new PublicKey(programProviderPublicKey.toBytes()),
-    recentBlockhash: blockhash,
-    instructions: v3Instructions,
-  }).compileToV1Message({
-    computeUnitLimit: 400_000,
-    loadedAccountsDataSizeLimit: 64 * 1024 * 1024,
-  })
-
-    /*const messageV1 = new anchor.web3.TransactionMessage(
-    {
-      payerKey: programProviderPublicKey,
-      recentBlockhash: blockhash,
-      instructions: instructions
-    }).compileToV1Message({ computeUnitLimit: 400_000, loadedAccountsDataSizeLimit: 64 * 1024 * 1024 })*/
-
-    //Create Versioned Transaction
-    const transaction = new VersionedTransaction(messageV1)
-
-    const v3Signers = await Promise.all(
-      signerKeypair.map((kp) => Keypair.fromSecretKey(kp.secretKey))
-   )
-
-    const size = transaction.serialize().length
-    console.log(`Transaction Size: ${size} bytes`)
-
-    await transaction.sign([...v3Signers])
-
-    const signature = await programProvider.connection.sendRawTransaction(
-      transaction.serialize()
-    )
-
-    await programProvider.connection.confirmTransaction({
-    signature,
-    blockhash,
-    lastValidBlockHeight,
-  })
-
-    //await programProvider.sendAndConfirm(transaction, signerKeypair)
-  }
-
-  async function sendVersionedTrasactionWithHigherCompute(instructions: anchor.web3.TransactionInstruction[], signerKeypair: anchor.web3.Keypair[])
-  {
-    const { blockhash, lastValidBlockHeight } = await program.provider.connection.getLatestBlockhash()
-
-    /*var lookUpTableArray = []
-
-    if(protocolLookUpTableAccount)
-      lookUpTableArray.push(protocolLookUpTableAccount as anchor.web3.AddressLookupTableAccount)
-    if(mainSubMarketOwnerLookUpTableAccount)
-      lookUpTableArray.push(mainSubMarketOwnerLookUpTableAccount as anchor.web3.AddressLookupTableAccount)
-    if(borrowerLookUpTableAccount)
-      lookUpTableArray.push(borrowerLookUpTableAccount as anchor.web3.AddressLookupTableAccount)
-    if(supplierLookUpTableAccount)
-      lookUpTableArray.push(supplierLookUpTableAccount as anchor.web3.AddressLookupTableAccount)*/
-
-    /*const modifyComputeUnits = anchor.web3.ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 })
-    const finalizedInstructions = [modifyComputeUnits, ...instructions]
-
-    const messageV1 = new TransactionMessage(
-    {
-      payerKey: programProviderPublicKey,
-      recentBlockhash: blockhash,
-      instructions: finalizedInstructions
-    }).compileToV1Message(lookUpTableArray)*/
-
-    const modifyComputeUnits = anchor.web3.ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 })
-    const allInstructions = [modifyComputeUnits, ...instructions]
-
-    const v3Instructions = allInstructions.map(
     (ix) =>
       new TransactionInstruction({
         programId: new PublicKey(ix.programId.toBytes()),
@@ -3858,7 +3570,7 @@ describe("lending_protocol", () =>
 
     //Compile v1 message using @solana/web3.js v3 (no lookup tables needed)
     const messageV1 = new TransactionMessage({
-      payerKey: new PublicKey(programProviderPublicKey.toBytes()),
+      payerKey: new PublicKey(signerKeypair[0].publicKey.toBytes()),
       recentBlockhash: blockhash,
       instructions: v3Instructions,
     }).compileToV1Message({
@@ -3871,7 +3583,7 @@ describe("lending_protocol", () =>
 
     const v3Signers = await Promise.all(
       signerKeypair.map((kp) => Keypair.fromSecretKey(kp.secretKey))
-    )
+   )
 
     const size = transaction.serialize().length
     console.log(`Transaction Size: ${size} bytes`)

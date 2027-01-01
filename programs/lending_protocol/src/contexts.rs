@@ -11,9 +11,6 @@ const LENDING_USER_ACCOUNT_EXTRA_SIZE: usize = 4;
 #[derive(Accounts)]
 pub struct InitializeLendingProtocol<'info> 
 {
-    ///CHECK: This is the new address of the Lending Protocol Look Up Table Account
-    //pub look_up_table_address: UncheckedAccount<'info>,
-
     #[account(
         init, 
         payer = signer,
@@ -321,14 +318,6 @@ pub struct CreateSubMarket<'info>
         space = size_of::<Structs::SubMarket>() + 8)]
     pub sub_market: Account<'info, Structs::SubMarket>,
 
-    /*#[account(
-        init_if_needed,
-        payer = signer,
-        seeds = [b"subMarketOwnerLookUpTable".as_ref(), signer.key().as_ref()], 
-        bump, 
-        space = size_of::<Structs::SubMarketOwnerLookUpTable>() + 8)]
-    pub sub_market_owner_look_up_table: Account<'info, Structs::SubMarketOwnerLookUpTable>,*/
-
     //The Token Reserve must exist to create a SubMarket. Only the ceo can create a Token Reserve.
     #[account(
         seeds = [b"tokenReserve".as_ref(), token_mint_address.key().as_ref()], 
@@ -363,21 +352,6 @@ pub struct EditSubMarket<'info>
     pub signer: Signer<'info>,
     pub system_program: Program<'info, System>
 }
-
-/*#[derive(Accounts)]
-#[instruction(user_account_index: u8)]
-pub struct UpdateLendingUserLookUpTableAddress<'info> 
-{
-    #[account(
-        mut,
-        seeds = [b"lendingUserAccount".as_ref(), signer.key().as_ref(), user_account_index.to_le_bytes().as_ref()],
-        bump)]
-    pub lending_user_account: Account<'info, LendingUserAccount>,
-
-    #[account(mut)]
-    pub signer: Signer<'info>,
-    pub system_program: Program<'info, System>
-}*/
 
 #[derive(Accounts)]
 #[instruction(sub_market_index: u16, user_account_index: u8)]

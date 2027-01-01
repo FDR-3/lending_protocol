@@ -90,7 +90,6 @@ pub mod m4a_lending_protocol
         lending_protocol.current_statement_month = statement_month;
         lending_protocol.current_statement_year = statement_year;
         lending_protocol.max_tabs_per_lending_account = INITIAL_MAX_TABS_PER_LENDING_ACCOUNT;
-        //lending_protocol.look_up_table_address = ctx.accounts.look_up_table_address.key();
 
         let lending_stats = &mut ctx.accounts.lending_stats;
         lending_stats.bump = ctx.bumps.lending_stats;
@@ -98,7 +97,6 @@ pub mod m4a_lending_protocol
         msg!("Lending Protocol Initialized");
         msg!("New CEO Address: {}", ceo.address.key());
         msg!("Current Statement Month: {}, Year: {}", lending_protocol.current_statement_month, lending_protocol.current_statement_year);
-        //msg!("Lending Protocol Look Up Table: {}", lending_protocol.look_up_table_address);
 
         Ok(())
     }
@@ -347,7 +345,6 @@ pub mod m4a_lending_protocol
     pub fn create_sub_market(ctx: Context<CreateSubMarket>,
         sub_market_index: u16,
         fee_on_interest_earned_rate: u16
-        //look_up_table_address: Option<Pubkey> //Needed when a user creates their first Sub Market
     ) -> Result<()> 
     {
         //SubMarket Fee on interest earned rate can't be greater than 100%, 1 in decimal form, 10,000 in fixed point notation
@@ -373,18 +370,6 @@ pub mod m4a_lending_protocol
         msg!("Owner: {}", ctx.accounts.signer.key());
         msg!("Fee Collector Address: {}", ctx.accounts.fee_collector_address.key());
         msg!("Fee On Interest Earned Rate: {:.2}%", fee_on_interest_earned_rate as f64 / 100.0); //convert from fixed point notation with 4 decimal places back to decimal for logging
-        
-        //Add Look Up Table Address to account if being newly initialized.
-        /*let sub_market_owner_look_up_table = &mut ctx.accounts.sub_market_owner_look_up_table;
-        if sub_market_owner_look_up_table.look_up_table_added == false
-        {
-            let lut_address = look_up_table_address.ok_or(LendingError::MissingSubMarketLookUpTable)?;
-
-            sub_market_owner_look_up_table.owner = ctx.accounts.signer.key();
-            sub_market_owner_look_up_table.look_up_table_address = lut_address;
-            sub_market_owner_look_up_table.look_up_table_added = true;
-            msg!("Created Sub Market Owner Look Up Table: {}", sub_market_owner_look_up_table.look_up_table_address.key());
-        }*/
 
         Ok(())
     }
@@ -415,23 +400,11 @@ pub mod m4a_lending_protocol
         Ok(())
     }
 
-    //Looking to see if this isn't necessary
-    /*pub fn update_lending_user_look_up_table_address(ctx: Context<UpdateLendingUserLookUpTableAddress>, look_up_table_address: Pubkey) -> Result<()> 
-    {
-        let lending_user_account = &mut ctx.accounts.lending_user_account;
-        lending_user_account.look_up_table_address = look_up_table_address;
-
-        msg!("Updated Lending User Look Up Table Address: {}", lending_user_account.look_up_table_address);
-
-        Ok(())
-    }*/
-
     pub fn deposit_tokens(ctx: Context<DepositTokens>,
         sub_market_index: u16,
         user_account_index: u8,
         amount: u64,
         account_name: Option<String> //Optional variable. Use null on front end when not needed
-        //look_up_table_address: Option<Pubkey> //Needed when a user initializes their Lending User Account
     ) -> Result<()> 
     {
         let token_reserve = &mut ctx.accounts.token_reserve;
@@ -460,15 +433,12 @@ pub mod m4a_lending_protocol
                 }
             }
 
-            //let lut_address = look_up_table_address.ok_or(LendingError::MissingLendingUserLookUpTable)?;
-
             initialize_lending_user_account(
                 lending_user_account,
                 ctx.bumps.lending_user_account,
                 ctx.accounts.signer.key(),
                 user_account_index,
                 new_account_name_to_use
-                //lut_address
             )?;
         }
         
@@ -1108,7 +1078,6 @@ pub mod m4a_lending_protocol
         paying_off_insolvent_account: bool,
         send_reward_to_wallet: bool,
         account_name: Option<String> //Optional variable. Use null on front end when not needed
-        //look_up_table_address: Option<Pubkey> //Needed when a user initializes their Lending User Account
     ) -> Result<()>
     {
         let mut remaining_accounts_iter = ctx.remaining_accounts.iter();
@@ -1328,15 +1297,12 @@ pub mod m4a_lending_protocol
                 }
             }
 
-            //let lut_address = look_up_table_address.ok_or(LendingError::MissingLendingUserLookUpTable)?;
-
             initialize_lending_user_account(
                 liquidator_lending_account,
                 ctx.bumps.liquidator_lending_account,
                 ctx.accounts.signer.key(),
                 liquidator_account_index,
                 new_account_name_to_use
-                //lut_address
             )?;
         }
 
@@ -1616,7 +1582,6 @@ pub mod m4a_lending_protocol
         paying_off_insolvent_account: bool,
         send_reward_to_wallet: bool,
         account_name: Option<String> //Optional variable. Use null on front end when not needed
-        //look_up_table_address: Option<Pubkey> //Needed when a user initializes their Lending User Account
     ) -> Result<()>
     {
         let lending_protocol = &ctx.accounts.lending_protocol;
@@ -1806,15 +1771,12 @@ pub mod m4a_lending_protocol
                 }
             }
 
-            //let lut_address = look_up_table_address.ok_or(LendingError::MissingLendingUserLookUpTable)?;
-
             initialize_lending_user_account(
                 liquidator_lending_account,
                 ctx.bumps.liquidator_lending_account,
                 ctx.accounts.signer.key(),
                 liquidator_account_index,
                 new_account_name_to_use
-                //lut_address
             )?;
         }
 
@@ -2093,7 +2055,6 @@ pub mod m4a_lending_protocol
         paying_off_insolvent_account: bool,
         send_reward_to_wallet: bool,
         account_name: Option<String> //Optional variable. Use null on front end when not needed
-        //look_up_table_address: Option<Pubkey> //Needed when a user initializes their Lending User Account
     ) -> Result<()>
     {
         let lending_protocol = &ctx.accounts.lending_protocol;
@@ -2248,15 +2209,12 @@ pub mod m4a_lending_protocol
                 }
             }
 
-            //let lut_address = look_up_table_address.ok_or(LendingError::MissingLendingUserLookUpTable)?;
-
             initialize_lending_user_account(
                 liquidator_lending_account,
                 ctx.bumps.liquidator_lending_account,
                 ctx.accounts.signer.key(),
                 liquidator_account_index,
                 new_account_name_to_use
-                //lut_address
             )?;
         }
 
@@ -2690,7 +2648,6 @@ pub mod m4a_lending_protocol
         sub_market_index: u16,
         user_account_index: u8,
         account_name: Option<String> //Optional variable. Use null on front end when not needed
-        //look_up_table_address: Option<Pubkey> //Needed when a user initializes their Lending User Account
     ) -> Result<()> 
     {
         let sub_market = &mut ctx.accounts.sub_market;
@@ -2717,15 +2674,12 @@ pub mod m4a_lending_protocol
                 }
             }
 
-            //let lut_address = look_up_table_address.ok_or(LendingError::MissingLendingUserLookUpTable)?;
-
             initialize_lending_user_account(
                 lending_user_account,
                 ctx.bumps.lending_user_account,
                 ctx.accounts.signer.key(),
                 user_account_index,
                 new_account_name_to_use
-                //lut_address
             )?;
         }
 
@@ -2827,7 +2781,6 @@ pub mod m4a_lending_protocol
         destination_sub_market_index: u16,
         user_account_index: u8,
         account_name: Option<String> //Optional variable. Use null on front end when not needed
-        //look_up_table_address: Option<Pubkey> //Needed when a user initializes their Lending User Account
     ) -> Result<()> 
     {
         let initial_sub_market_owner_address = ctx.accounts.initial_sub_market_owner.key();
@@ -2863,15 +2816,12 @@ pub mod m4a_lending_protocol
                 }
             }
 
-            //let lut_address = look_up_table_address.ok_or(LendingError::MissingLendingUserLookUpTable)?;
-
             initialize_lending_user_account(
                 lending_user_account,
                 ctx.bumps.lending_user_account,
                 ctx.accounts.signer.key(),
                 user_account_index,
                 new_account_name_to_use
-                //lut_address
             )?;
         }
 
@@ -3012,7 +2962,6 @@ pub mod m4a_lending_protocol
         sub_market_index: u16,
         user_account_index: u8,
         account_name: Option<String> //Optional variable. Use null on front end when not needed
-        //look_up_table_address: Option<Pubkey> //Needed when a user initializes their Lending User Account
     ) -> Result<()> 
     {
         let solvency_treasurer = &ctx.accounts.solvency_treasurer;
@@ -3039,15 +2988,12 @@ pub mod m4a_lending_protocol
                 }
             }
 
-            //let lut_address = look_up_table_address.ok_or(LendingError::MissingLendingUserLookUpTable)?;
-
             initialize_lending_user_account(
                 lending_user_account,
                 ctx.bumps.lending_user_account,
                 ctx.accounts.signer.key(),
                 user_account_index,
                 new_account_name_to_use
-                //lut_address
             )?;
         }
 
@@ -3135,7 +3081,6 @@ pub mod m4a_lending_protocol
         sub_market_index: u16,
         user_account_index: u8,
         account_name: Option<String> //Optional variable. Use null on front end when not needed
-        //look_up_table_address: Option<Pubkey> //Needed when a user initializes their Lending User Account
     ) -> Result<()> 
     {
         let liquidation_treasurer = &ctx.accounts.liquidation_treasurer;
@@ -3163,15 +3108,12 @@ pub mod m4a_lending_protocol
                 }
             }
 
-            //let lut_address = look_up_table_address.ok_or(LendingError::MissingLendingUserLookUpTable)?;
-
             initialize_lending_user_account(
                 lending_user_account,
                 ctx.bumps.lending_user_account,
                 ctx.accounts.signer.key(),
                 user_account_index,
                 new_account_name_to_use
-                //lut_address
             )?;
         }
 
