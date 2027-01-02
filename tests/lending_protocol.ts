@@ -24,7 +24,7 @@ import { getLendingProtocolPDA,
   getlendingUserMonthlyStatementAccountPDA } from "./get_pdas"
 import { Token, ASSOCIATED_TOKEN_PROGRAM_ID, TOKEN_PROGRAM_ID } from "@solana/spl-token"
 import { errors } from "./errors"
-import { borrowWaitTimeInSeconds, useUSDCFixedBorrowAPR, baseBorrowAPR, runInsolventTest } from "./test_settings"
+import { borrowWaitSlotCount, useUSDCFixedBorrowAPR, baseBorrowAPR, runInsolventTest, runSendRewardToWalletTest } from "./test_settings"
 import type { PriceDataPayload } from "./types"
 import { solTestPriceDataPayload,
   solAndUSDCTestPriceDataPayload,
@@ -60,8 +60,8 @@ describe("lending_protocol", () =>
 
   const solTokenMintAddress = new anchor.web3.PublicKey("So11111111111111111111111111111111111111112")
   const solTokenDecimalAmount = 9
-  const oneSol = new anchor.BN(LAMPORTS_PER_SOL)
-  const twoSol = new anchor.BN(LAMPORTS_PER_SOL * 2)
+  const oneThousandSol = new anchor.BN(LAMPORTS_PER_SOL * 1_000)
+  const twoThousandSol = new anchor.BN(LAMPORTS_PER_SOL * 2_000)
   var solTokenReserveRemainingAccount: { pubkey: anchor.web3.PublicKey; isSigner: boolean; isWritable: boolean }
   var solTokenReserveATARemainingAccount: { pubkey: anchor.web3.PublicKey; isSigner: boolean; isWritable: boolean }
   var solSubMarketRemainingAccount: { pubkey: anchor.web3.PublicKey; isSigner: boolean; isWritable: boolean }
@@ -70,15 +70,15 @@ describe("lending_protocol", () =>
   var supplierSOLMonthlyStatementRemainingAccount: { pubkey: anchor.web3.PublicKey; isSigner: boolean; isWritable: boolean }
   var borrowerSOLMonthlyStatementRemainingAccount: { pubkey: anchor.web3.PublicKey; isSigner: boolean; isWritable: boolean }
   
-  const mintAmount = 10_000_000_000
+  const mintAmount = 10_000_000_000_000
 
   var usdcMint: Token
   const usdcTokenDecimalAmount = 6
-  const halfBorrowerUSDCAmount = new anchor.BN(35_000_000)
-  const borrowerUSDCAmount = new anchor.BN(70_000_000)
-  const overBorrowUSDCAmount = new anchor.BN(71_000_000)
-  const lessThan10PercentOfBorrowedAmount = new anchor.BN(6_999_999) 
-  const supplierUSDCAmount = new anchor.BN(100_000_000)
+  const halfBorrowerUSDCAmount = new anchor.BN(35_000_000_000)
+  const borrowerUSDCAmount = new anchor.BN(70_000_000_000)
+  const overBorrowUSDCAmount = new anchor.BN(71_000_000_000)
+  const lessThan10PercentOfBorrowedAmount = new anchor.BN(6_999_999_000) 
+  const supplierUSDCAmount = new anchor.BN(100_000_000_000)
   var usdcTokenReserveRemainingAccount: { pubkey: anchor.web3.PublicKey; isSigner: boolean; isWritable: boolean }
   var usdcTokenReserveATARemainingAccount: { pubkey: anchor.web3.PublicKey; isSigner: boolean; isWritable: boolean }
   var usdcSubMarketRemainingAccount: { pubkey: anchor.web3.PublicKey; isSigner: boolean; isWritable: boolean }
@@ -122,8 +122,8 @@ describe("lending_protocol", () =>
 
   const borrowAPR44Percent = 4400 //44.00%
   const globalLimitLow = new anchor.BN(1)
-  const globalLimit1 = new anchor.BN(10_000_000_000)
-  const globalLimit2 = new anchor.BN(20_000_000_000)
+  const globalLimit1 = new anchor.BN(10_000_000_000_000)
+  const globalLimit2 = new anchor.BN(20_000_000_000_000)
 
   const baseBorrowAPRAbove5Percent = 501 //5.01%
   const baseBorrowAPRAbove44Percent = 4401 //44.01%
@@ -706,7 +706,7 @@ describe("lending_protocol", () =>
 
     try
     {
-      await program.methods.depositTokens(testSubMarketIndex, testUserAccountIndex, twoSol, accountName)
+      await program.methods.depositTokens(testSubMarketIndex, testUserAccountIndex, twoThousandSol, accountName)
       .accounts({
         tokenMint: solTokenMintAddress,
         subMarketOwner: programProviderPublicKey,
@@ -756,7 +756,7 @@ describe("lending_protocol", () =>
 
   it("Deposits wSOL Into the Token Reserve", async () => 
   {
-    await program.methods.depositTokens(testSubMarketIndex, testUserAccountIndex, twoSol, accountName)
+    await program.methods.depositTokens(testSubMarketIndex, testUserAccountIndex, twoThousandSol, accountName)
     .accounts({
         tokenMint: solTokenMintAddress,
         subMarketOwner: programProviderPublicKey,
@@ -769,11 +769,11 @@ describe("lending_protocol", () =>
     assert(tokenReserve.tokenId == 1)
     assert(tokenReserve.tokenMintAddress.toBase58() == solTokenMintAddress.toBase58())
     assert(tokenReserve.tokenDecimalAmount == solTokenDecimalAmount)
-    assert(tokenReserve.depositedAmount.eq(twoSol))
+    assert(tokenReserve.depositedAmount.eq(twoThousandSol))
 
     const tokenReserveATA = await deriveATA(getTokenReservePDA(solTokenMintAddress), solTokenMintAddress, true)
     const tokenReserveATAAccount = await program.provider.connection.getTokenAccountBalance(tokenReserveATA)
-    assert(parseInt(tokenReserveATAAccount.value.amount) == twoSol.toNumber())
+    assert(parseInt(tokenReserveATAAccount.value.amount) == twoThousandSol.toNumber())
 
     const supplierLendingUserAccountPDA = getLendingUserAccountPDA
     (
@@ -800,7 +800,7 @@ describe("lending_protocol", () =>
     assert(lendingUserTabAccount.subMarketIndex == testSubMarketIndex)
     assert(lendingUserTabAccount.userTabAccountIndex == 0)
     assert(lendingUserTabAccount.userTabAccountAdded == true)
-    assert(lendingUserTabAccount.depositedAmount.eq(twoSol))
+    assert(lendingUserTabAccount.depositedAmount.eq(twoThousandSol))
 
     const supplierSOLMonthlyStatementPDA = getlendingUserMonthlyStatementAccountPDA
     (
@@ -815,8 +815,8 @@ describe("lending_protocol", () =>
     const lendingUserMonthlyStatementAccount = await program.account.lendingUserMonthlyStatementAccount.fetch(supplierSOLMonthlyStatementPDA)
     assert(lendingUserMonthlyStatementAccount.statementMonth == newStatementMonth)
     assert(lendingUserMonthlyStatementAccount.statementYear == newStatementYear)
-    assert(lendingUserMonthlyStatementAccount.snapShotBalanceAmount.eq(twoSol))
-    assert(lendingUserMonthlyStatementAccount.monthlyDepositedAmount.eq(twoSol))
+    assert(lendingUserMonthlyStatementAccount.snapShotBalanceAmount.eq(twoThousandSol))
+    assert(lendingUserMonthlyStatementAccount.monthlyDepositedAmount.eq(twoThousandSol))
 
     //Populate Supplier SOL Tab Remaining Account
     supplierSOLLendingUserTabRemainingAccount = 
@@ -872,7 +872,7 @@ describe("lending_protocol", () =>
   it("Verifies a User Can't Withdraw More wSOL Than They Deposited", async () => 
   {
     var errorMessage = ""
-    const tooMuchSol = twoSol.add(new anchor.BN(1))
+    const tooMuchSol = twoThousandSol.add(new anchor.BN(1))
 
     try
     {
@@ -904,7 +904,7 @@ describe("lending_protocol", () =>
     const withdrawInstruction = await program.methods.withdrawTokens(
       testSubMarketIndex,
       testUserAccountIndex,
-      twoSol,
+      twoThousandSol,
       true)
     .accounts({
       tokenMint: solTokenMintAddress,
@@ -956,7 +956,7 @@ describe("lending_protocol", () =>
     assert(lendingUserMonthlyStatementAccount.statementMonth == newStatementMonth)
     assert(lendingUserMonthlyStatementAccount.statementYear == newStatementYear)
     assert(lendingUserMonthlyStatementAccount.snapShotBalanceAmount.eq(bnZero))
-    assert(lendingUserMonthlyStatementAccount.monthlyWithdrawalAmount.eq(twoSol))
+    assert(lendingUserMonthlyStatementAccount.monthlyWithdrawalAmount.eq(twoThousandSol))
 
     var userBalance = await program.provider.connection.getBalance(successorWalletKeypair.publicKey)
 
@@ -1129,10 +1129,10 @@ describe("lending_protocol", () =>
     }
   })
 
-  it("Deposits 1 SOL as Collateral", async () => 
+  it("Deposits 1_000 SOL as Collateral", async () => 
   {
-    //Depositing 1 Sol as Collateral
-    await program.methods.depositTokens(testSubMarketIndex, testUserAccountIndex, oneSol, accountName)
+    //Depositing 10 Sol as Collateral
+    await program.methods.depositTokens(testSubMarketIndex, testUserAccountIndex, oneThousandSol, accountName)
     .accounts({
       tokenMint: solTokenMintAddress,
       subMarketOwner: programProviderPublicKey,
@@ -1609,6 +1609,7 @@ describe("lending_protocol", () =>
     await program.provider.connection.sendRawTransaction(updatePricesTransaction.serialize(), { skipPreflight: false })
     await sendVersionedTrasaction([refreshUserHealthAndTokenReservesInstruction, borrowInstruction], [borrowerWalletKeypair])
 
+    console.log("Current Slot: ", await program.provider.connection.getSlot())
     const tokenReserve = await program.account.tokenReserve.fetch(getTokenReservePDA(usdcMint.publicKey))
     console.log("Token Reserve Supply Interest Change Index: ", Number(tokenReserve.supplyInterestChangeIndex))
     console.log("Token Reserve Borrow Interest Change Index: ", Number(tokenReserve.borrowInterestChangeIndex))
@@ -1687,7 +1688,7 @@ describe("lending_protocol", () =>
 
     //Allow some time after borrow for interest to increase
     //This was placed here and not the previous borrow test to allow this test to pass. Can't have interest already being earned, increasing the withdrawable amount.
-    await timeOutFunction(borrowWaitTimeInSeconds)
+    await advanceSlots(borrowWaitSlotCount)
   })
 
   it("Verifies you can't Withdraw When too many Tokens are Currently Being Borrowed", async () => 
@@ -1865,7 +1866,7 @@ describe("lending_protocol", () =>
         halfBorrowerUSDCAmount,
         true,
         false,
-        false,
+        runSendRewardToWalletTest,
         null)
       .accounts({
         liquidatiAccountOwner: borrowerWalletKeypair.publicKey,
@@ -1879,8 +1880,7 @@ describe("lending_protocol", () =>
       .instruction()
 
       await program.provider.connection.sendRawTransaction(updatePricesTransaction.serialize(), { skipPreflight: false })
-      await sendVersionedTrasaction([refreshUserHealthAndTokenReservesInstruction], [testingWalletKeypair])
-      await sendVersionedTrasaction([liquidateInstruction], [testingWalletKeypair])
+      await sendVersionedTrasaction([refreshUserHealthAndTokenReservesInstruction, liquidateInstruction], [testingWalletKeypair])
     }
     catch(error: any)
     {
@@ -1948,7 +1948,7 @@ describe("lending_protocol", () =>
         borrowerUSDCAmount,
         false,
         true,
-        false,
+        runSendRewardToWalletTest,
         null)
       .accounts({
         liquidatiAccountOwner: borrowerWalletKeypair.publicKey,
@@ -1962,8 +1962,7 @@ describe("lending_protocol", () =>
       .instruction()
 
       await program.provider.connection.sendRawTransaction(updatePricesTransaction.serialize(), { skipPreflight: false })
-      await sendVersionedTrasaction([refreshUserHealthAndTokenReservesInstruction], [testingWalletKeypair])
-      await sendVersionedTrasaction([liquidateInstruction], [testingWalletKeypair])
+      await sendVersionedTrasaction([refreshUserHealthAndTokenReservesInstruction, liquidateInstruction], [testingWalletKeypair])
     }
     catch(error: any)
     {
@@ -2031,7 +2030,7 @@ describe("lending_protocol", () =>
         borrowerUSDCAmount,
         false,
         false,
-        false,
+        runSendRewardToWalletTest,
         null)
       .accounts({
         liquidatiAccountOwner: borrowerWalletKeypair.publicKey,
@@ -2045,8 +2044,7 @@ describe("lending_protocol", () =>
       .instruction()
 
       await program.provider.connection.sendRawTransaction(updatePricesTransaction.serialize(), { skipPreflight: false })
-      await sendVersionedTrasaction([refreshUserHealthAndTokenReservesInstruction], [testingWalletKeypair])
-      await sendVersionedTrasaction([liquidateInstruction], [testingWalletKeypair])
+      await sendVersionedTrasaction([refreshUserHealthAndTokenReservesInstruction, liquidateInstruction], [testingWalletKeypair])
     }
     catch(error: any)
     {
@@ -2209,7 +2207,7 @@ describe("lending_protocol", () =>
         lessThan10PercentOfBorrowedAmount,
         false,
         false,
-        false,
+        runSendRewardToWalletTest,
         null)
       .accounts({
         liquidatiAccountOwner: borrowerWalletKeypair.publicKey,
@@ -2223,8 +2221,7 @@ describe("lending_protocol", () =>
       .instruction()
 
       await program.provider.connection.sendRawTransaction(updatePricesTransaction.serialize(), { skipPreflight: false })
-      await sendVersionedTrasaction([refreshUserHealthAndTokenReservesInstruction], [testingWalletKeypair])
-      await sendVersionedTrasaction([liquidateInstruction], [testingWalletKeypair])
+      await sendVersionedTrasaction([refreshUserHealthAndTokenReservesInstruction, liquidateInstruction], [testingWalletKeypair])
     }
     catch(error: any)
     {
@@ -2238,6 +2235,13 @@ describe("lending_protocol", () =>
   it("Liquidates or Zero's out insolvent Account whose Debt Value is 100% or more of their Collateral Value", async () => 
   {
     console.log("\n", "<-- Before Liquidation -->")
+
+    var balanceBefore = await program.provider.connection.getBalance(testingWalletKeypair.publicKey)
+    console.log("Current Slot: ", await program.provider.connection.getSlot())
+
+    var tokenReserve = await program.account.tokenReserve.fetch(getTokenReservePDA(usdcMint.publicKey))
+    console.log("Token Reserve Supply Interest Change Index: ", Number(tokenReserve.supplyInterestChangeIndex))
+    console.log("Token Reserve Borrow Interest Change Index: ", Number(tokenReserve.borrowInterestChangeIndex))
 
     var lendingStats = await program.account.lendingStats.fetch(getLendingStatsPDA())
     console.log("Liquidations: ", lendingStats.liquidations)
@@ -2333,7 +2337,7 @@ describe("lending_protocol", () =>
       halfBorrowerUSDCAmount,
       true,
       runInsolventTest,
-      false,
+      runSendRewardToWalletTest,
       null)
     .accounts({
       liquidatiAccountOwner: borrowerWalletKeypair.publicKey,
@@ -2347,8 +2351,7 @@ describe("lending_protocol", () =>
     .instruction()
 
     await program.provider.connection.sendRawTransaction(updatePricesTransaction.serialize(), { skipPreflight: false })
-    await sendVersionedTrasaction([refreshUserHealthAndTokenReservesInstruction,], [testingWalletKeypair])
-    await sendVersionedTrasaction([liquidateInstruction], [testingWalletKeypair])
+    await sendVersionedTrasaction([refreshUserHealthAndTokenReservesInstruction, liquidateInstruction], [testingWalletKeypair])
 
     console.log("<-- After Liquidation -->")
 
@@ -2390,7 +2393,21 @@ describe("lending_protocol", () =>
     console.log("Liquidator Liquidation Amount After Liquidation", Number(liquidatorLiquidationLendingUserTabAccount.liquidatorAmount) / Math.pow(10, liquidationTokenReserve.tokenDecimalAmount), "SOL")
     console.log("Liquidator Fees Generated Amount After Liquidation", Number(liquidatorLiquidationLendingUserTabAccount.feesGeneratedAmount) / Math.pow(10, liquidationTokenReserve.tokenDecimalAmount), "SOL", "\n")
     assert(liquidatorLiquidationLendingUserTabAccount.liquidatorAmount.gt(bnZero))
-    assert(liquidatorLiquidationLendingUserTabAccount.liquidatorAmount.eq(liquidatorLiquidationLendingUserTabAccount.depositedAmount))
+    
+    if(runSendRewardToWalletTest)
+    {
+      var balanceAfter = await program.provider.connection.getBalance(testingWalletKeypair.publicKey)
+      console.log("Liquidator SOL Balance Before Liquidation: ", balanceBefore / Math.pow(10, liquidationTokenReserve.tokenDecimalAmount))
+      console.log("Liquidator SOL Balance After Liquidation: ", balanceAfter / Math.pow(10, liquidationTokenReserve.tokenDecimalAmount))
+      console.log((balanceAfter - balanceBefore) / Math.pow(10, liquidationTokenReserve.tokenDecimalAmount), "SOL was sent to the Liquidator's Wallet")
+      console.log(Number(liquidatorLiquidationLendingUserTabAccount.liquidatorAmount) / Math.pow(10, liquidationTokenReserve.tokenDecimalAmount), "SOL was liquidated")
+      console.log((Number(liquidatorLiquidationLendingUserTabAccount.liquidatorAmount) - (balanceAfter - balanceBefore)) / Math.pow(10, liquidationTokenReserve.tokenDecimalAmount), "SOL was lost to gas/account fees")
+
+      //Amount sent to liquidator wallet should be less than the liquidated amount minus 5_000_000 in gas/account fees
+      assert(Number(liquidatorLiquidationLendingUserTabAccount.liquidatorAmount) - (balanceAfter - balanceBefore) < 5_000_000)
+    }
+    else
+      assert(liquidatorLiquidationLendingUserTabAccount.liquidatorAmount.eq(liquidatorLiquidationLendingUserTabAccount.depositedAmount))
 
     var liquidatiRepaymentLendingUserTabAccount = await program.account.lendingUserTabAccount.fetch(getLendingUserTabAccountPDA
     (
@@ -2414,7 +2431,7 @@ describe("lending_protocol", () =>
     console.log("Liquidati Deposited Amount After Liquidation", Number(liquidatiLiquidationLendingUserTabAccount.depositedAmount) / Math.pow(10, liquidationTokenReserve.tokenDecimalAmount), "SOL")
     console.log("Liquidati Liquidated Amount After Liquidation", Number(liquidatiLiquidationLendingUserTabAccount.liquidatedAmount) / Math.pow(10, liquidationTokenReserve.tokenDecimalAmount), "SOL")
     assert(liquidatiLiquidationLendingUserTabAccount.liquidatedAmount.eq(liquidatorLiquidationLendingUserTabAccount.liquidatorAmount.add(liquidatorLiquidationLendingUserTabAccount.feesGeneratedAmount)))
-    assert(oneSol.eq(liquidatiLiquidationLendingUserTabAccount.depositedAmount.add(liquidatiLiquidationLendingUserTabAccount.liquidatedAmount)))
+    assert(oneThousandSol.eq(liquidatiLiquidationLendingUserTabAccount.depositedAmount.add(liquidatiLiquidationLendingUserTabAccount.liquidatedAmount)))
 
     const liquidatiRepaymentMonthlyStatementAccount = await program.account.lendingUserMonthlyStatementAccount.fetch(getlendingUserMonthlyStatementAccountPDA
     (
@@ -2441,7 +2458,7 @@ describe("lending_protocol", () =>
     ))
     console.log("Liquidati Monthly Statement Liquidated Amount After Liquidation", Number(liquidatiLiquidationMonthlyStatementAccount.monthlyLiquidatedAmount) / Math.pow(10, liquidationTokenReserve.tokenDecimalAmount), "SOL")
     console.log("Liquidati SnapShot Deposit Balance Amount After Liquidation", Number(liquidatiLiquidationMonthlyStatementAccount.snapShotBalanceAmount) / Math.pow(10, liquidationTokenReserve.tokenDecimalAmount), "SOL", "\n")
-    assert(liquidatiLiquidationMonthlyStatementAccount.snapShotBalanceAmount.eq(oneSol.sub(liquidatiLiquidationMonthlyStatementAccount.monthlyLiquidatedAmount)))
+    assert(liquidatiLiquidationMonthlyStatementAccount.snapShotBalanceAmount.eq(oneThousandSol.sub(liquidatiLiquidationMonthlyStatementAccount.monthlyLiquidatedAmount)))
  
     const liquidatorLiquidationMonthlyStatementPDA = getlendingUserMonthlyStatementAccountPDA
     (
@@ -2457,11 +2474,17 @@ describe("lending_protocol", () =>
     console.log("Liquidator Monthly Statement Liquidated Amount After Liquidation", Number(liquidatorLiquidationMonthlyStatementAccount.monthlyLiquidatorAmount) / Math.pow(10, liquidationTokenReserve.tokenDecimalAmount), "SOL")
     console.log("Liquidator SnapShot Deposit Balance Amount After Liquidation", Number(liquidatorLiquidationMonthlyStatementAccount.snapShotBalanceAmount) / Math.pow(10, liquidationTokenReserve.tokenDecimalAmount), "SOL", "\n")
     assert(liquidatorLiquidationMonthlyStatementAccount.monthlyLiquidatorAmount.eq(liquidatorLiquidationLendingUserTabAccount.liquidatorAmount))
-    assert(liquidatorLiquidationMonthlyStatementAccount.snapShotBalanceAmount.eq(liquidatorLiquidationLendingUserTabAccount.liquidatorAmount))
+    if(!runSendRewardToWalletTest)
+      assert(liquidatorLiquidationMonthlyStatementAccount.snapShotBalanceAmount.eq(liquidatorLiquidationLendingUserTabAccount.liquidatorAmount))
   })
  
   it("Refreshes Token Reserves and Supplier's/Borrower's Health Status", async () => 
   {
+    console.log("Current Slot: ", await program.provider.connection.getSlot())
+    var tokenReserve = await program.account.tokenReserve.fetch(getTokenReservePDA(usdcMint.publicKey))
+    console.log("Token Reserve Supply Interest Change Index: ", Number(tokenReserve.supplyInterestChangeIndex))
+    console.log("Token Reserve Borrow Interest Change Index: ", Number(tokenReserve.borrowInterestChangeIndex))
+
     await closeUserPreviousTempOraclePriceDataAccount(successorWalletKeypair.publicKey, successorWalletKeypair)
     const [supplierUpdatePricesTransaction, supplierPriceRemainingAccount] = await generateOracleTransactionAndRemainingPriceAccount(solLiquidatePriceWithUSDCDataPayload, successorWalletKeypair.publicKey)
     
@@ -2528,6 +2551,10 @@ describe("lending_protocol", () =>
       lendingStatsRemainingAccount
     ]
 
+    console.log("Current Slot: ", await program.provider.connection.getSlot())
+    tokenReserve = await program.account.tokenReserve.fetch(getTokenReservePDA(usdcMint.publicKey))
+    console.log("Token Reserve Supply Interest Change Index: ", Number(tokenReserve.supplyInterestChangeIndex))
+    console.log("Token Reserve Borrow Interest Change Index: ", Number(tokenReserve.borrowInterestChangeIndex))
     await program.provider.connection.sendRawTransaction(borrowerUpdatePricesTransaction.serialize(), { skipPreflight: false })
 
     await program.methods.refreshUserHealthChunkAndTokenReserves(testUserAccountIndex, 2, 2, true)
@@ -2557,7 +2584,8 @@ describe("lending_protocol", () =>
       testUserAccountIndex
     ))
 
-    const tokenReserve = await program.account.tokenReserve.fetch(getTokenReservePDA(usdcMint.publicKey))
+    console.log("Current Slot: ", await program.provider.connection.getSlot())
+    tokenReserve = await program.account.tokenReserve.fetch(getTokenReservePDA(usdcMint.publicKey))
     console.log("Token Reserve Supply Interest Change Index: ", Number(tokenReserve.supplyInterestChangeIndex))
     console.log("Token Reserve Borrow Interest Change Index: ", Number(tokenReserve.borrowInterestChangeIndex))
     console.log("Token Reserve Supply APR: ", Number(tokenReserve.supplyApr / 100), "%")
@@ -2848,6 +2876,7 @@ describe("lending_protocol", () =>
     assert(lendingUserTabAccount.subMarketIndex == testSubMarketIndex)
     assert(lendingUserTabAccount.userTabAccountIndex == 1)
     assert(lendingUserTabAccount.userTabAccountAdded == true)
+    console.log("lendingUserTabAccount.depositedAmount: ", lendingUserTabAccount.depositedAmount)
     assert(lendingUserTabAccount.depositedAmount.eq(bnZero))
 
     const tokenReserve = await program.account.tokenReserve.fetch(getTokenReservePDA(usdcMint.publicKey))
@@ -2866,6 +2895,10 @@ describe("lending_protocol", () =>
     const tokenReserveUSDCATABalance = await program.provider.connection.getTokenAccountBalance(tokenReserveUSDCATA)
     console.log("Token Reserve Balance After Withdrawal: ", parseInt(tokenReserveUSDCATABalance.value.amount))
     assert(tokenReserve.depositedAmount.eq(bnZero))
+
+    //Verify that there is enough left in the Token Reserve after the withdrawl to cover uncollected fees
+    console.log("tokenReserveUSDCATABalance: ", parseInt(tokenReserveUSDCATABalance.value.amount))
+    console.log("tokenReserve.uncollectedSolvencyInsuranceFeesAmount + subMarket.uncollectedSubMarketFeesAmount: ", Number(tokenReserve.uncollectedSolvencyInsuranceFeesAmount) + Number(subMarket.uncollectedSubMarketFeesAmount))
     assert(parseInt(tokenReserveUSDCATABalance.value.amount) >= Number(tokenReserve.uncollectedSolvencyInsuranceFeesAmount) + Number(subMarket.uncollectedSubMarketFeesAmount))
 
     const lendingUserMonthlyStatementAccount = await program.account.lendingUserMonthlyStatementAccount.fetch(getlendingUserMonthlyStatementAccountPDA
@@ -2898,9 +2931,15 @@ describe("lending_protocol", () =>
       await program.methods.claimSubMarketFees(
       testSubMarketIndex,
       testUserAccountIndex,
+      runSendRewardToWalletTest,
       null
       )
-      .accounts({ tokenMintAddress: usdcMint.publicKey, subMarketOwner: programProviderPublicKey, signer: successorWalletKeypair.publicKey })
+      .accounts({ 
+        tokenMint: usdcMint.publicKey,
+        subMarketOwner: programProviderPublicKey,
+        tokenProgram: TOKEN_2022_PROGRAM_ID,
+        signer: successorWalletKeypair.publicKey })
+      
       .signers([successorWalletKeypair])
       .rpc()
     }
@@ -2914,19 +2953,38 @@ describe("lending_protocol", () =>
 
   it("Claims SubMarket Fees", async () => 
   {
+    var subMarket = await program.account.subMarket.fetch(getSubMarketPDA(usdcTestPriceDataPayload.data[0].tokenId, programProviderPublicKey, testSubMarketIndex))
+    console.log("Sub Market Uncollected Fees Before Claiming: ", Number(subMarket.uncollectedSubMarketFeesAmount))
+
+    const lendingUserTabAccountBefore = await program.account.lendingUserTabAccount.fetch(getLendingUserTabAccountPDA
+    (
+      usdcTestPriceDataPayload.data[0].tokenId,
+      programProviderPublicKey,
+      testSubMarketIndex,
+      programProviderPublicKey,
+      testUserAccountIndex
+    ))
+
+    const subMarketFeeCollectorWalletATA = await deriveATA(testingWalletKeypair.publicKey, usdcMint.publicKey, true)
+    var subMarketFeeCollectorWalletATAAccountBefore = await program.provider.connection.getTokenAccountBalance(subMarketFeeCollectorWalletATA)
+
     await program.methods.claimSubMarketFees(
     testSubMarketIndex,
     testUserAccountIndex,
+    runSendRewardToWalletTest,
     null
     )
-    .accounts({ tokenMintAddress: usdcMint.publicKey, subMarketOwner: programProviderPublicKey })
+    .accounts({
+      tokenMint: usdcMint.publicKey,
+      subMarketOwner: programProviderPublicKey,
+      tokenProgram: TOKEN_2022_PROGRAM_ID })
     .rpc()
 
     const tokenReserve = await program.account.tokenReserve.fetch(getTokenReservePDA(usdcMint.publicKey))
     const tokenReserveUSDCATA = await deriveATA(getTokenReservePDA(usdcMint.publicKey), usdcMint.publicKey, true)
     const tokenReserveUSDCATABalance = await program.provider.connection.getTokenAccountBalance(tokenReserveUSDCATA)
 
-    const lendingUserTabAccount = await program.account.lendingUserTabAccount.fetch(getLendingUserTabAccountPDA
+    const lendingUserTabAccountAfter = await program.account.lendingUserTabAccount.fetch(getLendingUserTabAccountPDA
     (
       usdcTestPriceDataPayload.data[0].tokenId,
       programProviderPublicKey,
@@ -2935,11 +2993,100 @@ describe("lending_protocol", () =>
       testUserAccountIndex
     ))
     
-    //Claiming SubMarket Fees just puts it in the Fee Collector's Tab Account
-    assert(parseInt(tokenReserveUSDCATABalance.value.amount) >= Number(lendingUserTabAccount.depositedAmount) + Number(tokenReserve.uncollectedSolvencyInsuranceFeesAmount))
+    if(runSendRewardToWalletTest)
+    {
+      var subMarketFeeCollectorWalletATAAccountAfter= await program.provider.connection.getTokenAccountBalance(subMarketFeeCollectorWalletATA)
+      console.log("Sub Market Fee Collector Wallet USDC balance before claiming: ", parseInt(subMarketFeeCollectorWalletATAAccountBefore.value.amount))
+      console.log("Sub Market Fee Collector Wallet USDC balance after claiming: ", parseInt(subMarketFeeCollectorWalletATAAccountAfter.value.amount))
+      assert(Number(subMarket.uncollectedSubMarketFeesAmount) - (parseInt(subMarketFeeCollectorWalletATAAccountAfter.value.amount) - parseInt(subMarketFeeCollectorWalletATAAccountBefore.value.amount)) === 0)
+    }
+    else
+    {
+      console.log("Sub Market Fee Collector Deposit USDC balance after claiming: ", Number(lendingUserTabAccountBefore.depositedAmount))
+      console.log("Sub Market Fee Collector Deposit USDC balance before claiming: ", Number(lendingUserTabAccountAfter.depositedAmount))
+      assert(lendingUserTabAccountAfter.depositedAmount.eq(subMarket.uncollectedSubMarketFeesAmount))
+    }
 
-    const subMarket = await program.account.subMarket.fetch(getSubMarketPDA(usdcTestPriceDataPayload.data[0].tokenId, programProviderPublicKey, testSubMarketIndex))
+    assert(parseInt(tokenReserveUSDCATABalance.value.amount) >= Number(lendingUserTabAccountAfter.depositedAmount) + Number(tokenReserve.uncollectedSolvencyInsuranceFeesAmount))
+
+    subMarket = await program.account.subMarket.fetch(getSubMarketPDA(usdcTestPriceDataPayload.data[0].tokenId, programProviderPublicKey, testSubMarketIndex))
     assert(subMarket.uncollectedSubMarketFeesAmount.eq(bnZero))
+
+    console.log("Sub Market Uncollected Fees After Claiming: ", Number(subMarket.uncollectedSubMarketFeesAmount))
+  })
+
+  it("Verifies only Liquidation Treasurer can Collect Liquidation Fees", async () => 
+  {
+    var errorMessage = ""
+
+    try
+    {
+      await program.methods.claimLiquidationFees(
+      testSubMarketIndex,
+      testUserAccountIndex,
+      null
+      )
+      .accounts({ tokenMint: solTokenMintAddress, subMarketOwner: programProviderPublicKey, tokenProgram: TOKEN_PROGRAM_ID, signer: successorWalletKeypair.publicKey })
+      .signers([successorWalletKeypair])
+      .rpc()
+    }
+    catch(error: any)
+    {
+      errorMessage = error.error.errorMessage
+    }
+
+    assert(errorMessage == errors.notLiquidationTreasurerErrorMsg)
+  })
+
+  it("Claims Token Reserve Liquidation Fees", async () => 
+  {
+    var tokenReserve = await program.account.tokenReserve.fetch(getTokenReservePDA(solTokenMintAddress))
+    console.log("Token Reserve Uncollected Liquidation Fees Before Claiming: ", Number(tokenReserve.uncollectedLiquidationFeesAmount))
+
+    var balanceBefore = await program.provider.connection.getBalance(testingWalletKeypair.publicKey)
+    console.log("Liquidation Treasuer Wallet SOL balance before claiming: ", balanceBefore)
+
+    await program.methods.claimLiquidationFees(
+    testSubMarketIndex,
+    testUserAccountIndex,
+    null
+    )
+    .accounts({ tokenMint: solTokenMintAddress, subMarketOwner: programProviderPublicKey, tokenProgram: TOKEN_PROGRAM_ID })
+    .rpc()
+
+    const lendingUserTabAccount = await program.account.lendingUserTabAccount.fetch(getLendingUserTabAccountPDA
+    (
+      solTestPriceDataPayload.data[0].tokenId,
+      programProviderPublicKey,
+      testSubMarketIndex,
+      programProviderPublicKey,
+      testUserAccountIndex
+    ))
+    const lendingUserMonthlyStatementAccount = await program.account.lendingUserMonthlyStatementAccount.fetch(getlendingUserMonthlyStatementAccountPDA
+    (
+      newStatementMonth,
+      newStatementYear,
+      solTestPriceDataPayload.data[0].tokenId,
+      programProviderPublicKey,
+      testSubMarketIndex,
+      programProviderPublicKey,
+      testUserAccountIndex
+    ))
+
+    assert(lendingUserTabAccount.feesGeneratedAmount.gt(bnZero))
+    assert(lendingUserTabAccount.feesGeneratedAmount.eq(lendingUserMonthlyStatementAccount.monthlyLiquidationFeesCollectedAmount))
+
+    var balanceAfter = await program.provider.connection.getBalance(testingWalletKeypair.publicKey)
+    console.log("Liquidation Treasurer Wallet SOL balance after claiming: ", balanceAfter)
+    console.log((balanceAfter - balanceBefore))
+    console.log(Number(tokenReserve.uncollectedLiquidationFeesAmount) - (balanceAfter - balanceBefore), "SOL was lost to gas fees")
+    //Amount sent to liquidation treasurer wallet (single payer) should be less than the liquidated amount minus 7_000 in gas fees
+    assert(Number(tokenReserve.uncollectedLiquidationFeesAmount) - (balanceAfter - balanceBefore) < 7_000)
+
+    tokenReserve = await program.account.tokenReserve.fetch(getTokenReservePDA(solTokenMintAddress))
+    assert(tokenReserve.uncollectedLiquidationFeesAmount.eq(bnZero))
+
+    console.log("Token Reserve Uncollected Liquidation Fees After Claiming: ", Number(tokenReserve.uncollectedLiquidationFeesAmount))
   })
 
   it("Verifies only Solvency Treasurer can Collect Solvency Insurance Fees", async () => 
@@ -2971,6 +3118,13 @@ describe("lending_protocol", () =>
 
   it("Claims Token Reserve Solvency Insurance Fees", async () => 
   {
+    var tokenReserve = await program.account.tokenReserve.fetch(getTokenReservePDA(usdcMint.publicKey))
+    console.log("Token Reserve Uncollected Solvency Insurance Fees Before Claiming: ", Number(tokenReserve.uncollectedSolvencyInsuranceFeesAmount))
+
+    const solvencyTreasurerWalletATA = await deriveATA(testingWalletKeypair.publicKey, usdcMint.publicKey, true)
+    var solvencyTreasurerWalletATAAccountBefore = await program.provider.connection.getTokenAccountBalance(solvencyTreasurerWalletATA)
+    console.log("Solvency Treasurer Wallet USDC balance before claiming: ", parseInt(solvencyTreasurerWalletATAAccountBefore.value.amount))
+
     await program.methods.claimSolvencyInsuranceFees(
     testSubMarketIndex,
     testUserAccountIndex,
@@ -2993,67 +3147,14 @@ describe("lending_protocol", () =>
 
     assert(parseInt(tokenReserveUSDCATABalance.value.amount) >= Number(lendingUserTabAccount.depositedAmount))
 
-    const tokenReserve = await program.account.tokenReserve.fetch(getTokenReservePDA(usdcMint.publicKey))
+    var solvencyTreasurerWalletATAAccountAfter = await program.provider.connection.getTokenAccountBalance(solvencyTreasurerWalletATA)
+    console.log("Solvency Treasurer Wallet USDC balance after claiming: ", parseInt(solvencyTreasurerWalletATAAccountAfter.value.amount))
+    assert(Number(tokenReserve.uncollectedSolvencyInsuranceFeesAmount) - (parseInt(solvencyTreasurerWalletATAAccountAfter.value.amount) - parseInt(solvencyTreasurerWalletATAAccountBefore.value.amount)) === 0)
+
+    tokenReserve = await program.account.tokenReserve.fetch(getTokenReservePDA(usdcMint.publicKey))
     assert(tokenReserve.uncollectedSolvencyInsuranceFeesAmount.eq(bnZero))
-  })
 
-  it("Verifies only Liquidation Treasurer can Collect Liquidation Fees", async () => 
-  {
-    var errorMessage = ""
-
-    try
-    {
-      await program.methods.claimLiquidationFees(
-      testSubMarketIndex,
-      testUserAccountIndex,
-      null
-      )
-      .accounts({ tokenMintAddress: usdcMint.publicKey, subMarketOwner: programProviderPublicKey, signer: successorWalletKeypair.publicKey })
-      .signers([successorWalletKeypair])
-      .rpc()
-    }
-    catch(error: any)
-    {
-      errorMessage = error.error.errorMessage
-    }
-
-    assert(errorMessage == errors.notLiquidationTreasurerErrorMsg)
-  })
-
-  it("Claims Token Reserve Liquidation Fees", async () => 
-  {
-    await program.methods.claimLiquidationFees(
-    testSubMarketIndex,
-    testUserAccountIndex,
-    null
-    )
-    .accounts({ tokenMintAddress: solTokenMintAddress, subMarketOwner: programProviderPublicKey })
-    .rpc()
-
-    const lendingUserTabAccount = await program.account.lendingUserTabAccount.fetch(getLendingUserTabAccountPDA
-    (
-      solTestPriceDataPayload.data[0].tokenId,
-      programProviderPublicKey,
-      testSubMarketIndex,
-      programProviderPublicKey,
-      testUserAccountIndex
-    ))
-    const lendingUserMonthlyStatementAccount = await program.account.lendingUserMonthlyStatementAccount.fetch(getlendingUserMonthlyStatementAccountPDA
-    (
-      newStatementMonth,
-      newStatementYear,
-      solTestPriceDataPayload.data[0].tokenId,
-      programProviderPublicKey,
-      testSubMarketIndex,
-      programProviderPublicKey,
-      testUserAccountIndex
-    ))
-
-    assert(lendingUserTabAccount.feesGeneratedAmount.gt(bnZero))
-    assert(lendingUserTabAccount.feesGeneratedAmount.eq(lendingUserMonthlyStatementAccount.monthlyLiquidationFeesCollectedAmount))
-
-    const tokenReserve = await program.account.tokenReserve.fetch(getTokenReservePDA(solTokenMintAddress))
-    assert(tokenReserve.uncollectedLiquidationFeesAmount.eq(bnZero))
+    console.log("Token Reserve Uncollected Solvency Insurance Fees After Claiming: ", Number(tokenReserve.uncollectedSolvencyInsuranceFeesAmount))
   })
 
   it("Adds a DAI, WEth, and WBtc Token Reserves", async () => 
@@ -3185,7 +3286,7 @@ describe("lending_protocol", () =>
 
   it("Deposits SOL, USDC, DAI, WEth, BTC into Token Reserve", async () => 
   {
-    await program.methods.depositTokens(testSubMarketIndex, testUserAccountIndex, twoSol, null)
+    await program.methods.depositTokens(testSubMarketIndex, testUserAccountIndex, twoThousandSol, null)
     .accounts({ tokenMint: solTokenMintAddress, subMarketOwner: programProviderPublicKey, tokenProgram: TOKEN_PROGRAM_ID, signer: successorWalletKeypair.publicKey })
     .signers([successorWalletKeypair])
     .rpc()
@@ -3393,7 +3494,7 @@ describe("lending_protocol", () =>
   async function airDropSol(walletPublicKey: anchor.web3.PublicKey)
   {
     let token_airdrop = await program.provider.connection.requestAirdrop(walletPublicKey, 
-    100 * LAMPORTS_PER_SOL) //1 billion lamports equals 1 SOL
+    10_000 * LAMPORTS_PER_SOL) //1 billion lamports equals 1 SOL
 
     const latestBlockHash = await program.provider.connection.getLatestBlockhash()
     await program.provider.connection.confirmTransaction
@@ -3501,6 +3602,41 @@ describe("lending_protocol", () =>
     await sleep(timeToWaitInMilliSeconds)
   }
 
+  async function advanceSlots(targetSlot: number)
+  {
+    const startTime = Date.now()
+    console.log("Advancing Slots to: ", targetSlot)
+
+    var current = await program.provider.connection.getSlot("confirmed")
+    var lastLoggedSlot = Math.floor(current / 100) * 100
+
+    while(current < targetSlot)
+    {
+      const tx = new anchor.web3.Transaction().add(
+        anchor.web3.SystemProgram.transfer({
+          fromPubkey: testingWalletKeypair.publicKey,
+          toPubkey: testingWalletKeypair.publicKey,
+          lamports: 1
+        })
+      )
+
+      await programProvider.sendAndConfirm(tx)
+
+      current = await program.provider.connection.getSlot("confirmed")
+      const milestone = Math.floor(current / 100) * 100
+
+      if(milestone > lastLoggedSlot || current >= targetSlot)
+      {
+        lastLoggedSlot = milestone
+        const elapsedSeconds = ((Date.now() - startTime) / 1000).toFixed(1)
+        console.log(`Current Slot: ${current} (${elapsedSeconds}s elapsed)`)
+      }
+    }
+
+    const totalSeconds = ((Date.now() - startTime) / 1000).toFixed(1)
+    console.log(`Reached slot ${current} in ${totalSeconds}s`)
+  }
+
   function timeOutCountDown(timeToWaitInSeconds: number)
   {
     var timeLeftInSeconds = timeToWaitInSeconds
@@ -3583,7 +3719,7 @@ describe("lending_protocol", () =>
 
     const v3Signers = await Promise.all(
       signerKeypair.map((kp) => Keypair.fromSecretKey(kp.secretKey))
-   )
+    )
 
     const size = transaction.serialize().length
     console.log(`Transaction Size: ${size} bytes`)

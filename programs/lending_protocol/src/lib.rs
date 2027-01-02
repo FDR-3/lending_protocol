@@ -33,18 +33,18 @@ security_txt!
 #[cfg(feature = "dev")]
 const INITIAL_CEO_ADDRESS: Pubkey = pubkey!("Fdqu1muWocA5ms8VmTrUxRxxmSattrmpNraQ7RpPvzZg");
 #[cfg(feature = "dev")] 
-const INITIAL_SOLVENCY_TREASURER_ADDRESS: Pubkey = pubkey!("2TnxW9qAgPjHmHUXde6zgxNa8F4nY3kfDpdRJsT8HdPU");
-#[cfg(feature = "dev")] 
 const INITIAL_LIQUIDATION_TREASURER_ADDRESS: Pubkey = pubkey!("9BRgCdmwyP5wGVTvKAUDjSwucpqGncurVa35DjaWqSsC");//Also the Single Payer Treasury
+#[cfg(feature = "dev")] 
+const INITIAL_SOLVENCY_TREASURER_ADDRESS: Pubkey = pubkey!("2TnxW9qAgPjHmHUXde6zgxNa8F4nY3kfDpdRJsT8HdPU");
 #[cfg(feature = "dev")] 
 const INITIAL_PRICE_ORACLE_VALIDATOR_ADDRESS: Pubkey = pubkey!("6zpT3Fr3Hw95L23AVgx2D1wFkig8kESXB62dGZHxW2tS");
 
 #[cfg(feature = "local")] 
 const INITIAL_CEO_ADDRESS: Pubkey = pubkey!("6coG2bswPfqjbeYafb9rk256LboMJPCuKUWvzjUayUXN");
 #[cfg(feature = "local")] 
-const INITIAL_SOLVENCY_TREASURER_ADDRESS: Pubkey = pubkey!("6coG2bswPfqjbeYafb9rk256LboMJPCuKUWvzjUayUXN");
-#[cfg(feature = "local")] 
 const INITIAL_LIQUIDATION_TREASURER_ADDRESS: Pubkey = pubkey!("6coG2bswPfqjbeYafb9rk256LboMJPCuKUWvzjUayUXN");
+#[cfg(feature = "local")] 
+const INITIAL_SOLVENCY_TREASURER_ADDRESS: Pubkey = pubkey!("6coG2bswPfqjbeYafb9rk256LboMJPCuKUWvzjUayUXN");
 #[cfg(feature = "local")] 
 const INITIAL_PRICE_ORACLE_VALIDATOR_ADDRESS: Pubkey = pubkey!("3jYmEG7Y8fU2696Gqukt95TSNzpkgkYHQsJpypdGW3WE");
 
@@ -59,8 +59,8 @@ enum Activity
     Repay = 3,
     Liquidate = 4,
     CollectSubMarketFees = 5,
-    CollectSolvencyFees = 6,
-    CollectLiquidationFees = 7
+	CollectLiquidationFees = 6,
+    CollectSolvencyFees = 7,
 }
 
 #[program]
@@ -188,14 +188,15 @@ pub mod m4a_lending_protocol
         let rent_lamports = temp_price_account_info.lamports();
 
         //2. Perform the safe math balance transfer
-        **oracle_account_info.lamports.borrow_mut() = oracle_account_info.lamports()
+		let dest_starting_lamports = oracle_account_info.lamports();
+        **oracle_account_info.lamports.borrow_mut() = dest_starting_lamports
             .checked_add(rent_lamports)
             .unwrap();
             
         **temp_price_account_info.lamports.borrow_mut() = 0;
 
         //3. Clear out the anchor discriminator layout so the account can't be reused within the same slot block
-        let mut data = temp_price_account_info.try_borrow_mut_data()?;
+        let mut data = temp_price_account_info.data.borrow_mut();
         data.fill(0);
 
         //4. Reassign to System Program (Standard Solana cleanup)
@@ -658,6 +659,8 @@ pub mod m4a_lending_protocol
                 let seventy_percent_of_new_deposited_usd_value = (new_user_deposited_usd_value * 70) / 100;
 
                 //You can't withdraw an amount that would cause your borrow liabilities to exceed 70% of deposited collateral.
+				msg!("70% Of Remaining Deposited Value: {}", seventy_percent_of_new_deposited_usd_value);
+				msg!("Borrowed Value: {}", lending_user_account.total_borrowed_usd_value);
                 require!(seventy_percent_of_new_deposited_usd_value >= lending_user_account.total_borrowed_usd_value, LendingError::LiquidationExposure);
             }
             else
@@ -691,9 +694,12 @@ pub mod m4a_lending_protocol
         }
 
         //You can't withdraw more funds than you've deposited
+		msg!("User Deposited Amount: {}", lending_user_tab_account.deposited_amount);
+		msg!("Withdraw Amount: {}", withdraw_amount);
         require!(lending_user_tab_account.deposited_amount >= withdraw_amount, LendingError::InsufficientFunds);
 
         //You can't withdraw or borrow more funds than are currently available in the Token Reserve. This can happen if there is too much borrowing going on.
+		msg!("Token Reserve Available Amount: {}", token_reserve_available_amount);
         require!(token_reserve_available_amount >= withdraw_amount, LendingError::InsufficientLiquidity);
 
         let user_token_data = TokenAccount::try_deserialize(&mut &ctx.accounts.user_ata.to_account_info().data.borrow()[..])?;
@@ -742,8 +748,6 @@ pub mod m4a_lending_protocol
         token_reserve.token_id,
         sub_market_owner_address.key(),
         sub_market_index);
-
-        msg!("Withdraw Amount: {}", withdraw_amount);
 
         //Resetting this to 0 so that the next borrow or withdraw will require a refresh_user_health_chunk call to ensure the user is still healthy.
         //Otherwise user could withdraw and then borrow in the same transaction.
@@ -841,6 +845,8 @@ pub mod m4a_lending_protocol
         {
             //You can't borrow an amount that would cause your borrow liabilities to exceed 70% of deposited collateral.
             lending_user_account.total_borrowed_usd_value += (borrow_amount as u128 * normalized_price_18_decimals) / token_conversion_number;
+			msg!("Allowed Borrow Value: {}", max_total_allowed_debt_usd_value);
+			msg!("Borrow Value: {}", lending_user_account.total_borrowed_usd_value);
             require!(max_total_allowed_debt_usd_value >= lending_user_account.total_borrowed_usd_value, LendingError::LiquidationExposure);
         }
         else
@@ -858,6 +864,8 @@ pub mod m4a_lending_protocol
                 
                 //4. Update global account trackers with finalized calculations
                 lending_user_account.total_borrowed_usd_value += (borrow_amount as u128 * normalized_price_18_decimals) / token_conversion_number;
+				msg!("Allowed Borrow Value: {}", max_total_allowed_debt_usd_value);
+				msg!("Borrow Value: {}", lending_user_account.total_borrowed_usd_value);
                 require!(max_total_allowed_debt_usd_value >= lending_user_account.total_borrowed_usd_value, LendingError::LiquidationExposure);
             }
             else
@@ -868,6 +876,8 @@ pub mod m4a_lending_protocol
         }
 
         //You can't withdraw or borrow more funds than are currently available in the Token Reserve. This can happen if there is too much borrowing going on.
+		msg!("Token Reserve Available Amount: {}", token_reserve_available_amount);
+		msg!("Borrow Amount: {}", borrow_amount);
         require!(token_reserve_available_amount >= borrow_amount, LendingError::InsufficientLiquidity);
 
         //Refund Oracle price account fees back to Oracle
@@ -921,8 +931,6 @@ pub mod m4a_lending_protocol
         token_reserve.token_id,
         sub_market_owner_address.key(),
         sub_market_index);
-
-        msg!("Borrow Amount: {}", borrow_amount);
 
         //Resetting this to 0 so that the next borrow or withdraw will require a refresh_user_health_chunk call to ensure the user is still healthy.
         //Otherwise user could withdraw and then borrow in the same transaction.
@@ -2647,6 +2655,7 @@ pub mod m4a_lending_protocol
     pub fn claim_sub_market_fees(ctx: Context<ClaimSubMarketFees>,
         sub_market_index: u16,
         user_account_index: u8,
+		send_reward_to_wallet: bool,
         account_name: Option<String> //Optional variable. Use null on front end when not needed
     ) -> Result<()> 
     {
@@ -2717,49 +2726,81 @@ pub mod m4a_lending_protocol
             )?;
         }
 
-        //Calculate Token Reserve Previously Earned And Accrued Interest
-        update_token_reserve_supply_and_borrow_interest_change_index(token_reserve, time_stamp, None)?;
+        if send_reward_to_wallet
+        {
+            let user_token_data = TokenAccount::try_deserialize(&mut &ctx.accounts.user_ata.to_account_info().data.borrow()[..])?;
+            let balance_after_withdrawal = user_token_data.amount.saturating_sub(sub_market.uncollected_sub_market_fees_amount.try_into().unwrap());
+            let should_close = balance_after_withdrawal == 0;
+            withdraw_tokens_from_token_reserve_to_user(
+                ctx.accounts.token_mint.key(),
+                token_reserve,
+                &ctx.accounts.token_reserve_ata.to_account_info(),
+                &ctx.accounts.user_ata.to_account_info(),
+                &ctx.accounts.token_mint,
+                &ctx.accounts.token_program,
+                &ctx.accounts.signer,
+                &ctx.accounts.system_program,
+                sub_market.uncollected_sub_market_fees_amount.try_into().unwrap(),
+                should_close
+            )?;
 
-        update_user_previous_interest_earned(
-            token_reserve,
-            sub_market,
-            lending_user_tab_account,
-            lending_user_monthly_statement_account
-        )?;
+			//Collect Fees
+			lending_user_monthly_statement_account.monthly_withdrawal_amount += sub_market.uncollected_sub_market_fees_amount as u64;
 
-        update_user_previous_interest_accrued(
-            token_reserve,
-            sub_market,
-            lending_user_tab_account,
-            lending_user_monthly_statement_account
-        )?;
+			//Update last activity on accounts
+			lending_user_monthly_statement_account.last_lending_activity_type = Activity::Withdraw as u8;
+        }
+        else
+        {
+			//Calculate Token Reserve Previously Earned And Accrued Interest
+			update_token_reserve_supply_and_borrow_interest_change_index(token_reserve, time_stamp, None)?;
 
-        //Collect Fees
-        token_reserve.deposited_amount += sub_market.uncollected_sub_market_fees_amount;
-        sub_market.deposited_amount += sub_market.uncollected_sub_market_fees_amount;
-        lending_user_tab_account.deposited_amount += sub_market.uncollected_sub_market_fees_amount as u64;
+			update_user_previous_interest_earned(
+				token_reserve,
+				sub_market,
+				lending_user_tab_account,
+				lending_user_monthly_statement_account
+			)?;
+
+			update_user_previous_interest_accrued(
+				token_reserve,
+				sub_market,
+				lending_user_tab_account,
+				lending_user_monthly_statement_account
+			)?;
+
+            //Collect Fees
+            token_reserve.deposited_amount += sub_market.uncollected_sub_market_fees_amount;
+            sub_market.deposited_amount += sub_market.uncollected_sub_market_fees_amount;
+            lending_user_tab_account.deposited_amount += sub_market.uncollected_sub_market_fees_amount as u64;
+            lending_user_monthly_statement_account.snap_shot_balance_amount = lending_user_tab_account.deposited_amount;
+
+            //Update Token Reserve Global Utilization Rate, Borrow APR, Supply APR, and the SubMarket/User time stamp based interest indexes
+            update_token_reserve_rates(token_reserve)?;
+            sub_market.supply_interest_change_index = token_reserve.supply_interest_change_index;
+            sub_market.borrow_interest_change_index = token_reserve.borrow_interest_change_index;
+            lending_user_tab_account.supply_interest_change_index = token_reserve.supply_interest_change_index;
+            lending_user_tab_account.borrow_interest_change_index = token_reserve.borrow_interest_change_index;
+
+			//Update last activity on accounts
+			lending_user_monthly_statement_account.last_lending_activity_type = Activity::CollectSubMarketFees as u8;
+        }
+
+		//Collect Fees
         lending_user_monthly_statement_account.monthly_sub_market_fees_collected_amount += sub_market.uncollected_sub_market_fees_amount as u64;
-        lending_user_monthly_statement_account.snap_shot_balance_amount = lending_user_tab_account.deposited_amount;
 
-        //Update Token Reserve Global Utilization Rate, Borrow APR, Supply APR, and the SubMarket/User time stamp based interest indexes
-        update_token_reserve_rates(token_reserve)?;
-        sub_market.supply_interest_change_index = token_reserve.supply_interest_change_index;
-        sub_market.borrow_interest_change_index = token_reserve.borrow_interest_change_index;
-        lending_user_tab_account.supply_interest_change_index = token_reserve.supply_interest_change_index;
-        lending_user_tab_account.borrow_interest_change_index = token_reserve.borrow_interest_change_index;
-
-        //Stat Listener
+		//Stat Listener
         lending_stats.fee_collections += 1;
 
-        //Update last activity on accounts
-        token_reserve.last_lending_activity_amount = sub_market.uncollected_sub_market_fees_amount as u64;
-        token_reserve.last_lending_activity_type = Activity::CollectSubMarketFees as u8;
-        sub_market.last_lending_activity_amount = sub_market.uncollected_sub_market_fees_amount as u64;
-        sub_market.last_lending_activity_type = Activity::CollectSubMarketFees as u8;
-        sub_market.last_lending_activity_time_stamp = token_reserve.last_lending_activity_time_stamp;
-        lending_user_monthly_statement_account.last_lending_activity_amount = sub_market.uncollected_sub_market_fees_amount as u64;
-        lending_user_monthly_statement_account.last_lending_activity_type = Activity::CollectSubMarketFees as u8;
-        lending_user_monthly_statement_account.last_lending_activity_time_stamp = token_reserve.last_lending_activity_time_stamp;
+		//Update last activity on accounts
+		token_reserve.last_lending_activity_amount = sub_market.uncollected_sub_market_fees_amount as u64;
+		token_reserve.last_lending_activity_type = Activity::CollectSubMarketFees as u8;
+		sub_market.last_lending_activity_amount = sub_market.uncollected_sub_market_fees_amount as u64;
+		sub_market.last_lending_activity_type = Activity::CollectSubMarketFees as u8;
+		sub_market.last_lending_activity_time_stamp = time_stamp;
+		lending_user_monthly_statement_account.last_lending_activity_amount = sub_market.uncollected_sub_market_fees_amount as u64;
+		//token_reserve.last_lending_activity_time_stamp may not be updated if user withdrew to wallet, so just using time_stamp
+		lending_user_monthly_statement_account.last_lending_activity_time_stamp = time_stamp;
 
         msg!("{} Collected SubMarket Fees at Token ID: {}, SubMarketOwner: {}, SubMarketIndex: {}",
         ctx.accounts.signer.key(),
@@ -2958,6 +2999,126 @@ pub mod m4a_lending_protocol
         Ok(())
     }
 
+	pub fn claim_liquidation_fees(ctx: Context<ClaimLiquidationFees>,
+        sub_market_index: u16,
+        user_account_index: u8,
+        account_name: Option<String> //Optional variable. Use null on front end when not needed
+    ) -> Result<()> 
+    {
+        let liquidation_treasurer = &ctx.accounts.liquidation_treasurer;
+        //Only the Treasurer can call this function
+        require_keys_eq!(ctx.accounts.signer.key(), liquidation_treasurer.address.key(), LendingError::NotLiquidationTreasurer);
+
+        let sub_market_owner_address = ctx.accounts.sub_market_owner.key();
+        let lending_stats = &mut ctx.accounts.lending_stats;
+        let token_reserve = &mut ctx.accounts.token_reserve;
+        let lending_user_account = &mut ctx.accounts.lending_user_account;
+        let lending_user_tab_account = &mut ctx.accounts.lending_user_tab_account;
+        let lending_user_monthly_statement_account = &mut ctx.accounts.lending_user_monthly_statement_account;
+        let time_stamp = Clock::get()?.unix_timestamp as u64;
+
+        //Populate lending user account if being newly initialized. A user can have multiple accounts based on their account index. 
+        if lending_user_account.lending_user_account_added == false
+        {
+            let mut new_account_name_to_use: String = String::from("Single Payer Treasury");
+            if let Some(new_account_name) = account_name
+            {
+                if !new_account_name.is_empty()
+                {
+                    new_account_name_to_use = new_account_name;
+                }
+            }
+
+            initialize_lending_user_account(
+                lending_user_account,
+                ctx.bumps.lending_user_account,
+                ctx.accounts.signer.key(),
+                user_account_index,
+                new_account_name_to_use
+            )?;
+        }
+
+        //Populate tab account if being newly initialized. Every token the lending user interacts with has its own tab account tied to that sub user and their account index.
+        if lending_user_tab_account.user_tab_account_added == false
+        {
+            let lending_protocol = &ctx.accounts.lending_protocol;
+            initialize_lending_user_tab_account(
+                lending_user_account,
+                lending_user_tab_account,
+                lending_protocol,
+                ctx.bumps.lending_user_tab_account,
+                token_reserve.token_id, 
+                sub_market_owner_address.key(),
+                sub_market_index,
+                ctx.accounts.signer.key(),
+                user_account_index
+            )?;
+        }
+
+        //Initialize monthly statement account if the statement month/year has changed.
+        if lending_user_monthly_statement_account.monthly_statement_account_added == false
+        {
+            let lending_protocol = &ctx.accounts.lending_protocol;
+            initialize_lending_user_monthly_statement_account(
+                lending_user_monthly_statement_account,
+                lending_user_tab_account,
+                lending_protocol,
+                ctx.bumps.lending_user_monthly_statement_account,
+                token_reserve.token_id,
+                sub_market_owner_address.key(),
+                sub_market_index,
+                ctx.accounts.signer.key(),
+                user_account_index,
+            )?;
+        }
+
+		let amount = token_reserve.uncollected_liquidation_fees_amount as u64;
+        let user_token_data = TokenAccount::try_deserialize(&mut &ctx.accounts.treasurer_ata.to_account_info().data.borrow()[..])?;
+        let balance_after_withdrawal = user_token_data.amount.saturating_sub(amount);
+        let should_close = balance_after_withdrawal == 0;
+        withdraw_tokens_from_token_reserve_to_user(
+            ctx.accounts.token_mint.key(),
+            token_reserve,
+            &ctx.accounts.token_reserve_ata.to_account_info(),
+            &ctx.accounts.treasurer_ata.to_account_info(),
+            &ctx.accounts.token_mint,
+            &ctx.accounts.token_program,
+            &ctx.accounts.signer,
+            &ctx.accounts.system_program,
+            amount,
+            should_close
+        )?;
+
+        //Collect Fees
+        lending_user_monthly_statement_account.monthly_liquidation_fees_collected_amount += token_reserve.uncollected_liquidation_fees_amount as u64;
+
+        //Stat Listener
+        lending_stats.fee_collections += 1;
+
+        //Update last activity on accounts
+        token_reserve.last_lending_activity_amount = token_reserve.uncollected_liquidation_fees_amount as u64;
+        token_reserve.last_lending_activity_type = Activity::CollectLiquidationFees as u8;
+        lending_user_monthly_statement_account.last_lending_activity_amount = token_reserve.uncollected_liquidation_fees_amount as u64;
+        lending_user_monthly_statement_account.last_lending_activity_type = Activity::CollectLiquidationFees as u8;
+		//No interest change calculated since the liquidation fees are sent to the Single Payer Wallet outside the protocol
+		//So not using the time stamp on the Token Reserve, just using "time_stamp"
+        lending_user_monthly_statement_account.last_lending_activity_time_stamp = time_stamp;
+
+        msg!("{} Collected Liquidation Fees at Token ID: {}, SubMarketOwner: {}, SubMarketIndex: {}",
+        ctx.accounts.signer.key(),
+        token_reserve.token_id,
+        sub_market_owner_address.key(),
+        sub_market_index);
+
+        msg!("FeeCollectorAccountIndex: {}", user_account_index);
+
+        msg!("Collected Amount: {}", token_reserve.uncollected_liquidation_fees_amount);
+
+        token_reserve.uncollected_liquidation_fees_amount = 0;
+
+        Ok(())
+    }
+
     pub fn claim_solvency_insurance_fees(ctx: Context<ClaimSolvencyInsuranceFees>,
         sub_market_index: u16,
         user_account_index: u8,
@@ -3051,16 +3212,17 @@ pub mod m4a_lending_protocol
         //Record Solvency Insurance Fee Collection
         lending_user_monthly_statement_account.monthly_solvency_insurance_fees_collected_amount += amount;
 
+        //Stat Listener
+        lending_stats.fee_collections += 1;
+
         //Update last activity on accounts
         token_reserve.last_lending_activity_amount = token_reserve.uncollected_solvency_insurance_fees_amount as u64;
         token_reserve.last_lending_activity_type = Activity::CollectSolvencyFees as u8;
         lending_user_monthly_statement_account.last_lending_activity_amount = token_reserve.uncollected_solvency_insurance_fees_amount as u64;
         lending_user_monthly_statement_account.last_lending_activity_type = Activity::CollectSolvencyFees as u8;
-        //No interest change calculated since the solvency fees are sent to the Solvency Wallet outside the protocol, so not using the time stamp on the Token Reserve
+		//No interest change calculated since the solvency fees are sent to the Solvency Wallet outside the protocol
+		//So not using the time stamp on the Token Reserve, just using "time_stamp"
         lending_user_monthly_statement_account.last_lending_activity_time_stamp = time_stamp;
-
-        //Stat Listener
-        lending_stats.fee_collections += 1;
 
         msg!("{} Collected Solvency Insurance Fees at Token ID: {}, SubMarketOwner: {}, SubMarketIndex: {}",
         ctx.accounts.signer.key(),
@@ -3073,139 +3235,6 @@ pub mod m4a_lending_protocol
         msg!("Collected Amount: {}", token_reserve.uncollected_solvency_insurance_fees_amount);
 
         token_reserve.uncollected_solvency_insurance_fees_amount = 0;
-
-        Ok(())
-    }
-
-    pub fn claim_liquidation_fees(ctx: Context<ClaimLiquidationFees>,
-        sub_market_index: u16,
-        user_account_index: u8,
-        account_name: Option<String> //Optional variable. Use null on front end when not needed
-    ) -> Result<()> 
-    {
-        let liquidation_treasurer = &ctx.accounts.liquidation_treasurer;
-        //Only the Treasurer can call this function
-        require_keys_eq!(ctx.accounts.signer.key(), liquidation_treasurer.address.key(), LendingError::NotLiquidationTreasurer);
-
-        let sub_market_owner_address = ctx.accounts.sub_market_owner.key();
-        let lending_stats = &mut ctx.accounts.lending_stats;
-        let token_reserve = &mut ctx.accounts.token_reserve;
-        let sub_market = &mut ctx.accounts.sub_market;
-        let lending_user_account = &mut ctx.accounts.lending_user_account;
-        let lending_user_tab_account = &mut ctx.accounts.lending_user_tab_account;
-        let lending_user_monthly_statement_account = &mut ctx.accounts.lending_user_monthly_statement_account;
-        let time_stamp = Clock::get()?.unix_timestamp as u64;
-
-        //Populate lending user account if being newly initialized. A user can have multiple accounts based on their account index. 
-        if lending_user_account.lending_user_account_added == false
-        {
-            let mut new_account_name_to_use: String = String::from("HODL Treasury");
-            if let Some(new_account_name) = account_name
-            {
-                if !new_account_name.is_empty()
-                {
-                    new_account_name_to_use = new_account_name;
-                }
-            }
-
-            initialize_lending_user_account(
-                lending_user_account,
-                ctx.bumps.lending_user_account,
-                ctx.accounts.signer.key(),
-                user_account_index,
-                new_account_name_to_use
-            )?;
-        }
-
-        //Populate tab account if being newly initialized. Every token the lending user interacts with has its own tab account tied to that sub user and their account index.
-        if lending_user_tab_account.user_tab_account_added == false
-        {
-            let lending_protocol = &ctx.accounts.lending_protocol;
-            initialize_lending_user_tab_account(
-                lending_user_account,
-                lending_user_tab_account,
-                lending_protocol,
-                ctx.bumps.lending_user_tab_account,
-                token_reserve.token_id, 
-                sub_market_owner_address.key(),
-                sub_market_index,
-                ctx.accounts.signer.key(),
-                user_account_index
-            )?;
-        }
-
-        //Initialize monthly statement account if the statement month/year has changed.
-        if lending_user_monthly_statement_account.monthly_statement_account_added == false
-        {
-            let lending_protocol = &ctx.accounts.lending_protocol;
-            initialize_lending_user_monthly_statement_account(
-                lending_user_monthly_statement_account,
-                lending_user_tab_account,
-                lending_protocol,
-                ctx.bumps.lending_user_monthly_statement_account,
-                token_reserve.token_id,
-                sub_market_owner_address.key(),
-                sub_market_index,
-                ctx.accounts.signer.key(),
-                user_account_index,
-            )?;
-        }
-
-        //Calculate Token Reserve Previously Earned And Accrued Interest
-        update_token_reserve_supply_and_borrow_interest_change_index(token_reserve, time_stamp, None)?;
-
-        update_user_previous_interest_earned(
-            token_reserve,
-            sub_market,
-            lending_user_tab_account,
-            lending_user_monthly_statement_account
-        )?;
-
-        update_user_previous_interest_accrued(
-            token_reserve,
-            sub_market,
-            lending_user_tab_account,
-            lending_user_monthly_statement_account
-        )?;
-
-        //Collect Fees
-        token_reserve.deposited_amount += token_reserve.uncollected_liquidation_fees_amount;
-        sub_market.deposited_amount += token_reserve.uncollected_liquidation_fees_amount;
-        lending_user_tab_account.deposited_amount += token_reserve.uncollected_liquidation_fees_amount as u64;
-        lending_user_monthly_statement_account.monthly_liquidation_fees_collected_amount += token_reserve.uncollected_liquidation_fees_amount as u64;
-        lending_user_monthly_statement_account.snap_shot_balance_amount = lending_user_tab_account.deposited_amount;
-
-        //Update Token Reserve Global Utilization Rate, Borrow APR, Supply APR, and the SubMarket/User time stamp based interest indexes
-        update_token_reserve_rates(token_reserve)?;
-        sub_market.supply_interest_change_index = token_reserve.supply_interest_change_index;
-        sub_market.borrow_interest_change_index = token_reserve.borrow_interest_change_index;
-        lending_user_tab_account.supply_interest_change_index = token_reserve.supply_interest_change_index;
-        lending_user_tab_account.borrow_interest_change_index = token_reserve.borrow_interest_change_index;
-
-        //Stat Listener
-        lending_stats.fee_collections += 1;
-
-        //Update last activity on accounts
-        token_reserve.last_lending_activity_amount = token_reserve.uncollected_liquidation_fees_amount as u64;
-        token_reserve.last_lending_activity_type = Activity::CollectLiquidationFees as u8;
-        sub_market.last_lending_activity_amount = token_reserve.uncollected_liquidation_fees_amount as u64;
-        sub_market.last_lending_activity_type = Activity::CollectLiquidationFees as u8;
-        sub_market.last_lending_activity_time_stamp = token_reserve.last_lending_activity_time_stamp;
-        lending_user_monthly_statement_account.last_lending_activity_amount = token_reserve.uncollected_liquidation_fees_amount as u64;
-        lending_user_monthly_statement_account.last_lending_activity_type = Activity::CollectLiquidationFees as u8;
-        lending_user_monthly_statement_account.last_lending_activity_time_stamp = token_reserve.last_lending_activity_time_stamp;
-
-        msg!("{} Collected Liquidation Fees at Token ID: {}, SubMarketOwner: {}, SubMarketIndex: {}",
-        ctx.accounts.signer.key(),
-        token_reserve.token_id,
-        sub_market_owner_address.key(),
-        sub_market_index);
-
-        msg!("FeeCollectorAccountIndex: {}", user_account_index);
-
-        msg!("Collected Amount: {}", token_reserve.uncollected_liquidation_fees_amount);
-
-        token_reserve.uncollected_liquidation_fees_amount = 0;
 
         Ok(())
     }

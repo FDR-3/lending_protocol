@@ -143,6 +143,7 @@ pub fn update_token_reserve_supply_and_borrow_interest_change_index<'info>(
         msg!("Borrow: {}", token_reserve.borrow_interest_change_index);
     }
 
+    //This time stamp on the token_reserve should only ever be set here after the interest change indexes have been updated.
     token_reserve.last_lending_activity_time_stamp = new_time_stamp;
 
     //This setting keeps us from running update_token_reserve_supply_and_borrow_interest_change_index more than we need to when calling refresh_user_health_chunk_and_token_reserves
@@ -400,9 +401,10 @@ pub fn check_token_price_staleness(price_data_clock_slot: u64, current_clock_slo
 pub fn refund_oracle_temp_account_fees(temp_price_account_info: &AccountInfo, oracle_account_info: &AccountInfo)
 {
     //Refund price fee Lamports (Rent) back to the oracle
+    let rent_lamports = temp_price_account_info.lamports();
     let dest_starting_lamports = oracle_account_info.lamports();
     **oracle_account_info.lamports.borrow_mut() = dest_starting_lamports
-        .checked_add(temp_price_account_info.lamports())
+        .checked_add(rent_lamports)
         .unwrap();
     **temp_price_account_info.lamports.borrow_mut() = 0;
 

@@ -84,10 +84,10 @@ pub enum LendingError
 {
     #[msg("Only the CEO can call this function")]
     NotCEO,
-    #[msg("Only the Solvency Treasurer can call this function")]
-    NotSolvencyTreasurer,
     #[msg("Only the Liquidation Treasurer can call this function")]
     NotLiquidationTreasurer,
+    #[msg("Only the Solvency Treasurer can call this function")]
+    NotSolvencyTreasurer,
     #[msg("Only the Fee Collector can claim the fees")]
     NotFeeCollector,
     #[msg("Only the Price Oracle can call this function")]

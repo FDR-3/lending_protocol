@@ -558,7 +558,7 @@ pub struct WithdrawTokens<'info>
 
     #[account(mut)]
     pub signer: Signer<'info>,
-    pub system_program: Program<'info, System>,
+    pub system_program: Program<'info, System>
 }
 
 #[derive(Accounts)]
@@ -653,7 +653,7 @@ pub struct BorrowTokens<'info>
 
     #[account(mut)]
     pub signer: Signer<'info>,
-    pub system_program: Program<'info, System>,
+    pub system_program: Program<'info, System>
 }
 
 #[derive(Accounts)]
@@ -994,7 +994,7 @@ pub struct LiquidateAccountSameToken<'info>
 
     #[account(mut)]
     pub signer: Signer<'info>,
-    pub system_program: Program<'info, System>,
+    pub system_program: Program<'info, System>
 }
 
 #[derive(Accounts)]
@@ -1089,7 +1089,7 @@ pub struct LiquidateAccountSameSubMarket<'info>
 
     #[account(mut)]
     pub signer: Signer<'info>,
-    pub system_program: Program<'info, System>,
+    pub system_program: Program<'info, System>
 }
 
 //The monthly statement accounts have to exists before calling the refresh_user_health_chunk instruction.
@@ -1120,7 +1120,7 @@ pub struct RefreshUserHealthChunkAndTokenReserves<'info>
 
     #[account(mut)]
     pub signer: Signer<'info>,
-    pub system_program: Program<'info, System>,
+    pub system_program: Program<'info, System>
 }
 
 #[derive(Accounts)]
@@ -1171,8 +1171,6 @@ pub struct CreateNewMonthlyStatement<'info>
 #[instruction(sub_market_index: u16, user_account_index: u8)]
 pub struct ClaimSubMarketFees<'info> 
 {
-    ///CHECK: This is the Token Mint address for the Token Reserve for the Sub Market where the fees are being claimed
-    pub token_mint_address: UncheckedAccount<'info>,
     ///CHECK: This is the Sub Market Owner address for the fees being claimed
     pub sub_market_owner: UncheckedAccount<'info>,
 
@@ -1189,7 +1187,7 @@ pub struct ClaimSubMarketFees<'info>
 
     #[account(
         mut,
-        seeds = [b"tokenReserve".as_ref(), token_mint_address.key().as_ref()], 
+        seeds = [b"tokenReserve".as_ref(), token_mint.key().as_ref()], 
         bump)]
     pub token_reserve: Box<Account<'info, Structs::TokenReserve>>,
 
@@ -1234,6 +1232,27 @@ pub struct ClaimSubMarketFees<'info>
         bump, 
         space = size_of::<Structs::LendingUserMonthlyStatementAccount>() + 8)]
     pub lending_user_monthly_statement_account: Account<'info, Structs::LendingUserMonthlyStatementAccount>,
+
+    #[account(
+        init_if_needed, //SOL has to be withdrawn as wSOL then converted to SOL for User. This function also closes user wSOL ata if it is empty.
+        payer = signer,
+        associated_token::mint = token_mint,
+        associated_token::authority = signer,
+        associated_token::token_program = token_program
+    )]
+    pub user_ata: InterfaceAccount<'info, TokenAccount>,
+
+    #[account(
+        mut,
+        associated_token::mint = token_mint,
+        associated_token::authority = token_reserve,
+        associated_token::token_program = token_program
+    )]
+    pub token_reserve_ata: InterfaceAccount<'info, TokenAccount>,
+
+    pub token_mint: InterfaceAccount<'info, Mint>,
+    pub token_program: Interface<'info, TokenInterface>,
+    pub associated_token_program: Program<'info, AssociatedToken>,
 
     #[account(mut)]
     pub signer: Signer<'info>,
@@ -1351,6 +1370,98 @@ pub struct ClaimSubMarketFeesAndDepositInDifferentSubMarket<'info>
 
 #[derive(Accounts)]
 #[instruction(sub_market_index: u16, user_account_index: u8)]
+pub struct ClaimLiquidationFees<'info> 
+{
+    ///CHECK: This is the Sub Market Owner address for the liquidation fees being claimed
+    pub sub_market_owner: UncheckedAccount<'info>,
+
+    #[account(
+        seeds = [b"lendingProtocol".as_ref()],
+        bump)]
+    pub lending_protocol: Account<'info, Structs::LendingProtocol>,
+
+    #[account(
+        mut, 
+        seeds = [b"lendingStats".as_ref()],
+        bump)]
+    pub lending_stats: Box<Account<'info, Structs::LendingStats>>,
+
+    #[account(
+        seeds = [b"liquidationTreasurer".as_ref()],
+        bump)]
+    pub liquidation_treasurer: Account<'info, Structs::LiquidationTreasurer>,
+
+    #[account(
+        mut,
+        seeds = [b"tokenReserve".as_ref(), token_mint.key().as_ref()], 
+        bump)]
+    pub token_reserve: Box<Account<'info, Structs::TokenReserve>>,
+
+    #[account(
+        init_if_needed,
+        payer = signer,
+        seeds = [b"lendingUserAccount".as_ref(), signer.key().as_ref(), user_account_index.to_le_bytes().as_ref()],
+        bump, 
+        space = size_of::<Structs::LendingUserAccount>() + LENDING_USER_ACCOUNT_EXTRA_SIZE + 8)]
+    pub lending_user_account: Account<'info, Structs::LendingUserAccount>,
+
+    #[account(
+        init_if_needed,
+        payer = signer,
+        seeds = [b"lendingUserTabAccount".as_ref(),
+        token_reserve.token_id.to_le_bytes().as_ref(),
+        sub_market_owner.key().as_ref(),
+        sub_market_index.to_le_bytes().as_ref(),
+        signer.key().as_ref(),
+        user_account_index.to_le_bytes().as_ref()], 
+        bump, 
+        space = size_of::<Structs::LendingUserTabAccount>() + 8)]
+    pub lending_user_tab_account: Account<'info, Structs::LendingUserTabAccount>,
+
+    //The SubMarket doesn't matter that much here since all of the fees are collected from the Token Reserve, but a SubMarket is still neccessary for using the monthly statements
+    #[account(
+        init_if_needed,
+        payer = signer,
+        seeds = [b"userMonthlyStatementAccount".as_ref(),//lendingUserMonthlyStatementAccount was too long, can only be 32 characters, lol
+        lending_protocol.current_statement_month.to_le_bytes().as_ref(),
+        lending_protocol.current_statement_year.to_le_bytes().as_ref(),
+        token_reserve.token_id.to_le_bytes().as_ref(),
+        sub_market_owner.key().as_ref(),
+        sub_market_index.to_le_bytes().as_ref(),
+        signer.key().as_ref(),
+        user_account_index.to_le_bytes().as_ref()], 
+        bump, 
+        space = size_of::<Structs::LendingUserMonthlyStatementAccount>() + 8)]
+    pub lending_user_monthly_statement_account: Account<'info, Structs::LendingUserMonthlyStatementAccount>,
+
+    #[account(
+        init_if_needed, //SOL has to be claimed as wSOL then converted to SOL for Treasurer. This function also closes wSOL ata if it is empty.
+        payer = signer,
+        associated_token::mint = token_mint,
+        associated_token::authority = signer,
+        associated_token::token_program = token_program
+    )]
+    pub treasurer_ata: InterfaceAccount<'info, TokenAccount>,
+
+    #[account(
+        mut,
+        associated_token::mint = token_mint,
+        associated_token::authority = token_reserve,
+        associated_token::token_program = token_program
+    )]
+    pub token_reserve_ata: InterfaceAccount<'info, TokenAccount>,
+
+    pub token_mint: InterfaceAccount<'info, Mint>,
+    pub token_program: Interface<'info, TokenInterface>,
+    pub associated_token_program: Program<'info, AssociatedToken>,
+
+    #[account(mut)]
+    pub signer: Signer<'info>,
+    pub system_program: Program<'info, System>
+}
+
+#[derive(Accounts)]
+#[instruction(sub_market_index: u16, user_account_index: u8)]
 pub struct ClaimSolvencyInsuranceFees<'info> 
 {
     ///CHECK: This is the Sub Market Owner address for the solvency fees being claimed
@@ -1436,84 +1547,6 @@ pub struct ClaimSolvencyInsuranceFees<'info>
     pub token_mint: InterfaceAccount<'info, Mint>,
     pub token_program: Interface<'info, TokenInterface>,
     pub associated_token_program: Program<'info, AssociatedToken>,
-
-    #[account(mut)]
-    pub signer: Signer<'info>,
-    pub system_program: Program<'info, System>
-}
-
-#[derive(Accounts)]
-#[instruction(sub_market_index: u16, user_account_index: u8)]
-pub struct ClaimLiquidationFees<'info> 
-{
-    ///CHECK: This is the Token Mint address for the liquidation fees being claimed
-    pub token_mint_address: UncheckedAccount<'info>,
-    ///CHECK: This is the Sub Market Owner address for the liquidation fees being claimed
-    pub sub_market_owner: UncheckedAccount<'info>,
-
-    #[account(
-        seeds = [b"lendingProtocol".as_ref()],
-        bump)]
-    pub lending_protocol: Account<'info, Structs::LendingProtocol>,
-
-    #[account(
-        mut, 
-        seeds = [b"lendingStats".as_ref()],
-        bump)]
-    pub lending_stats: Box<Account<'info, Structs::LendingStats>>,
-
-    #[account(
-        seeds = [b"liquidationTreasurer".as_ref()],
-        bump)]
-    pub liquidation_treasurer: Account<'info, Structs::LiquidationTreasurer>,
-
-    #[account(
-        mut,
-        seeds = [b"tokenReserve".as_ref(), token_mint_address.key().as_ref()], 
-        bump)]
-    pub token_reserve: Box<Account<'info, Structs::TokenReserve>>,
-
-    #[account(
-        mut,
-        seeds = [b"subMarket".as_ref(), token_reserve.token_id.to_le_bytes().as_ref(), sub_market_owner.key().as_ref(), sub_market_index.to_le_bytes().as_ref()], 
-        bump)]
-    pub sub_market: Account<'info, Structs::SubMarket>,
-
-    #[account(
-        init_if_needed,
-        payer = signer,
-        seeds = [b"lendingUserAccount".as_ref(), signer.key().as_ref(), user_account_index.to_le_bytes().as_ref()],
-        bump, 
-        space = size_of::<Structs::LendingUserAccount>() + LENDING_USER_ACCOUNT_EXTRA_SIZE + 8)]
-    pub lending_user_account: Account<'info, Structs::LendingUserAccount>,
-
-    #[account(
-        init_if_needed,
-        payer = signer,
-        seeds = [b"lendingUserTabAccount".as_ref(),
-        token_reserve.token_id.to_le_bytes().as_ref(),
-        sub_market_owner.key().as_ref(),
-        sub_market_index.to_le_bytes().as_ref(),
-        signer.key().as_ref(),
-        user_account_index.to_le_bytes().as_ref()], 
-        bump, 
-        space = size_of::<Structs::LendingUserTabAccount>() + 8)]
-    pub lending_user_tab_account: Account<'info, Structs::LendingUserTabAccount>,
-
-    #[account(
-        init_if_needed,
-        payer = signer,
-        seeds = [b"userMonthlyStatementAccount".as_ref(),//lendingUserMonthlyStatementAccount was too long, can only be 32 characters, lol
-        lending_protocol.current_statement_month.to_le_bytes().as_ref(),
-        lending_protocol.current_statement_year.to_le_bytes().as_ref(),
-        token_reserve.token_id.to_le_bytes().as_ref(),
-        sub_market_owner.key().as_ref(),
-        sub_market_index.to_le_bytes().as_ref(),
-        signer.key().as_ref(),
-        user_account_index.to_le_bytes().as_ref()], 
-        bump, 
-        space = size_of::<Structs::LendingUserMonthlyStatementAccount>() + 8)]
-    pub lending_user_monthly_statement_account: Account<'info, Structs::LendingUserMonthlyStatementAccount>,
 
     #[account(mut)]
     pub signer: Signer<'info>,
